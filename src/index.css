@@ -1,0 +1,31 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/archivo/wdth.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-white font-sans text-navy-900 antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  ::selection {
+    @apply bg-brand-cyan/30 text-navy-950;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
+}
+
+@layer utilities {
+  /* Stretched display typography (Archivo variable width axis). */
+  .font-wide { font-stretch: 125%; }
+  .font-semiwide { font-stretch: 112%; }
+  .text-balance { text-wrap: balance; }
+}
