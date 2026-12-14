@@ -152,7 +152,7 @@ function DocumentDashboard({ app }: { app: Application }) {
             : undefined
         }
       />
-      <SignDialog doc={signing} app={app} onClose={() => setSigning(null)} />
+      <SignDialog key={signing?.id ?? 'none'} doc={signing} app={app} onClose={() => setSigning(null)} />
     </div>
   );
 }
@@ -204,10 +204,6 @@ function SignDialog({ doc, app, onClose }: { doc: OnboardingDocument | null; app
 
   useEffect(() => {
     if (!doc) return;
-    setName('');
-    setAgree(false);
-    setError(undefined);
-    setNow(new Date());
     const t = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(t);
   }, [doc]);
