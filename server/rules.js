@@ -14,13 +14,19 @@ export function stageAccess(app) {
   const completed = app.training.completedLessons.filter((id) => LESSON_IDS.includes(id)).length;
   const trainingComplete = interviewApproved && app.training.unlocked && completed >= LESSON_IDS.length;
   const signed = DOCUMENT_IDS.filter((id) => app.documents.signatures[id]).length;
-  const documentsUnlocked = trainingComplete && app.documents.unlocked;
+  const documentsApproved = !!app.approvals?.documents;
+  const documentsAllowed = trainingComplete && documentsApproved;
+  const documentsUnlocked = documentsAllowed && app.documents.unlocked;
+  const documentsComplete = documentsUnlocked && signed === DOCUMENT_IDS.length;
   return {
     interviewApproved,
     trainingUnlocked: interviewApproved && app.training.unlocked,
     trainingComplete,
+    documentsApproved,
+    documentsAllowed,
     documentsUnlocked,
-    documentsComplete: documentsUnlocked && signed === DOCUMENT_IDS.length,
+    documentsComplete,
+    joiningUnlocked: documentsComplete && !!app.approvals?.joining,
   };
 }
 
@@ -52,6 +58,8 @@ export function validateApplication(body) {
     preferredDate: String(body.preferredDate ?? ''),
     preferredTime: String(body.preferredTime ?? ''),
     department: String(body.department ?? ''),
+    program: String(body.program ?? 'Job'),
+    internshipDuration: String(body.internshipDuration ?? ''),
     additionalInfo: String(body.additionalInfo ?? '').trim().slice(0, 1000),
   };
   const e = {};
@@ -64,6 +72,10 @@ export function validateApplication(body) {
   else if (new Date(v.preferredDate + 'T00:00:00Z').getUTCDay() === 0) e.preferredDate = 'Interviews are not held on Sundays.';
   if (!onboarding.interviewTimeSlots.includes(v.preferredTime)) e.preferredTime = 'Choose a preferred time slot.';
   if (!onboarding.departments.includes(v.department)) e.department = 'Select a department / role.';
+  if (!onboarding.programs.includes(v.program)) e.program = 'Choose job or internship.';
+  if (v.program === 'Internship') {
+    if (!onboarding.internshipDurations.includes(v.internshipDuration)) e.internshipDuration = 'Choose an internship duration.';
+  } else v.internshipDuration = '';
   return Object.keys(e).length ? { errors: e } : { value: v };
 }
 

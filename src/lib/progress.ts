@@ -10,7 +10,10 @@ export function getStageAccess(app: Application | null) {
 
   const docs = getOrderedDocuments();
   const signedCount = app ? docs.filter((d) => app.documents.signatures[d.id]).length : 0;
-  const documentsComplete = trainingComplete && !!app?.documents.unlocked && signedCount === docs.length;
+  const documentsApproved = !!app?.approvals?.documents;
+  const joiningApproved = !!app?.approvals?.joining;
+  const documentsAllowed = trainingComplete && documentsApproved;
+  const documentsComplete = documentsAllowed && !!app?.documents.unlocked && signedCount === docs.length;
   const joiningLetterSigned = !!app?.documents.signatures[JOINING_LETTER_ID];
 
   return {
@@ -21,13 +24,16 @@ export function getStageAccess(app: Application | null) {
     completedLessons,
     trainingPercent: totalLessons ? Math.round((completedLessons / totalLessons) * 100) : 0,
     trainingComplete,
-    documentsUnlocked: trainingComplete && !!app?.documents.unlocked,
+    documentsApproved,
+    documentsAllowed,
+    documentsUnlocked: documentsAllowed && !!app?.documents.unlocked,
     totalDocuments: docs.length,
     signedCount,
     documentsPercent: docs.length ? Math.round((signedCount / docs.length) * 100) : 0,
     documentsComplete,
     joiningLetterSigned,
-    joiningUnlocked: documentsComplete,
+    joiningApproved,
+    joiningUnlocked: documentsComplete && joiningApproved,
   };
 }
 

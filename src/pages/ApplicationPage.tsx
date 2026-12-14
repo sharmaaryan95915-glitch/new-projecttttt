@@ -159,7 +159,7 @@ function ApplicationDashboard({ app }: { app: Application }) {
             <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-ink font-display font-wide text-lg font-bold text-white">{initials(app.fullName)}</span>
             <div className="min-w-0">
               <p className="truncate text-lg font-semibold text-navy-900">{app.fullName}</p>
-              <p className="text-sm text-navy-500">{app.department}</p>
+              <p className="text-sm text-navy-500">{app.department} · {app.program === 'Internship' ? `Internship (${app.internshipDuration})` : 'Job'}</p>
             </div>
           </div>
           <div className="flex flex-col items-start gap-2 sm:items-end">
@@ -171,6 +171,17 @@ function ApplicationDashboard({ app }: { app: Application }) {
         </div>
         <div className="border-t border-navy-100 bg-navy-50/40 p-4 sm:p-6">
           <Journey app={app} />
+          <div className="mt-4 flex flex-wrap gap-2 text-xs">
+            {[
+              { label: 'Document access', ok: access.documentsApproved },
+              { label: 'Joining', ok: access.joiningApproved },
+            ].map((x) => (
+              <span key={x.label} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-medium ${x.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-navy-200 text-navy-500'}`}>
+                <Icon name={x.ok ? 'check' : 'clock'} size={12} strokeWidth={x.ok ? 3 : 2} />
+                {x.label}: {x.ok ? 'approved by HR' : 'awaiting HR approval'}
+              </span>
+            ))}
+          </div>
         </div>
       </Card>
 
@@ -211,6 +222,7 @@ function ApplicationDashboard({ app }: { app: Application }) {
               <Detail icon="pin" label="Location" value={`${app.city}, ${app.state}`} />
               <Detail icon="calendar" label="Preferred date" value={formatDate(app.preferredDate)} />
               <Detail icon="clock" label="Preferred time" value={app.preferredTime} />
+              <Detail icon="graduation" label="Applying for" value={app.program === 'Internship' ? `Internship · ${app.internshipDuration}` : 'Job'} />
               <Detail icon="briefcase" label="Department" value={app.department} />
               <div>
                 <dt className="flex items-center gap-1.5 text-xs font-medium text-navy-400"><Icon name="file" size={14} /> Resume</dt>

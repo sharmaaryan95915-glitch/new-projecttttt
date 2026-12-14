@@ -14,6 +14,7 @@ import { LogoEmblem } from '../components/effects/LogoEmblem';
 import { PortalPreview } from '../components/effects/PortalPreview';
 import { ScrollRise } from '../components/effects/ScrollRise';
 import { SpotlightCone } from '../components/effects/SpotlightCone';
+import { CertificateCard, InternshipPhoto } from '../components/internships/InternshipArt';
 import { Globe3D } from '../components/three/Globe3D';
 import { AnimatedShinyText } from '../components/magicui/animated-shiny-text';
 import { BlurFade } from '../components/magicui/blur-fade';
@@ -222,6 +223,44 @@ export default function HomePage() {
               </BlurFade>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* INTERNSHIPS */}
+      <section className="relative overflow-hidden">
+        <div className="mx-auto grid max-w-page items-center gap-12 px-5 py-20 lg:grid-cols-[1fr_1.1fr] lg:px-8 lg:py-24">
+          <BlurFade inView>
+            <p className="inline-flex items-center gap-2 rounded-full bg-brand-sky px-3 py-1 text-xs font-semibold text-brand-blue">
+              <Icon name="graduation" size={14} /> Internships open
+            </p>
+            <h2 className="mt-4 font-display font-wide text-3xl font-extrabold uppercase leading-[0.95] tracking-tight text-navy-900 sm:text-[44px]">
+              Want an internship?
+            </h2>
+            <p className="mt-5 max-w-lg text-navy-500">
+              Gain real-world corporate office experience with the Pay&amp;Serve team — live projects, mentorship and a certificate of completion. Choose from 1 to 6 months.
+            </p>
+            <ul className="mt-6 grid gap-2.5 text-sm text-navy-700 sm:grid-cols-2">
+              {['Real office experience', 'Mentor from the team', 'Live projects', 'Internship certificate'].map((t) => (
+                <li key={t} className="flex items-center gap-2.5">
+                  <span className="grid h-5 w-5 place-items-center rounded-full bg-brand-sky text-brand-blue"><Icon name="check" size={12} strokeWidth={2.5} /></span>
+                  {t}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <LinkButton href="#schedule?type=internship" size="lg" iconRight="arrowRight">Apply for Internship</LinkButton>
+              <LinkButton href={hrefFor('internships')} variant="secondary" size="lg">Explore internships</LinkButton>
+            </div>
+          </BlurFade>
+          <BlurFade inView delay={0.1}>
+            <div className="relative grid grid-cols-2 gap-4">
+              <InternshipPhoto scene="team" className="col-span-2 aspect-[16/8] shadow-[0_30px_70px_-30px_rgba(10,26,58,0.5)]" />
+              <InternshipPhoto scene="mentor" className="aspect-[4/3]" />
+              <div className="relative">
+                <div className="emblem-float absolute inset-x-0 -top-10"><CertificateCard className="scale-[0.92]" /></div>
+              </div>
+            </div>
+          </BlurFade>
         </div>
       </section>
 

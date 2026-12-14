@@ -12,7 +12,7 @@ const variants: Record<Variant, string> = {
   secondary: 'border border-navy-200 bg-surface text-navy-900 hover:border-navy-300 hover:bg-navy-50',
   ghost: 'text-navy-700 hover:bg-navy-50',
   danger: 'border border-red-200 bg-surface text-red-700 hover:bg-red-50',
-  success: 'bg-emerald-600 text-white hover:bg-emerald-700',
+  success: 'bg-emerald-600 text-white hover:bg-emerald-500',
   light: 'bg-surface text-navy-900 hover:bg-brand-sky',
   outlineLight: 'border border-white/40 text-white hover:bg-white/10',
 };

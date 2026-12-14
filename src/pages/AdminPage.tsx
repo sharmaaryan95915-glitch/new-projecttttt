@@ -146,7 +146,7 @@ function AdminConsole() {
     { label: 'Total applications', value: counts.All },
     { label: 'Awaiting action', value: (counts['Application Received'] ?? 0) + (counts['Under Review'] ?? 0) },
     { label: 'Interviews approved', value: counts['Interview Approved'] ?? 0 },
-    { label: 'Selected', value: counts['Selected'] ?? 0 },
+    { label: 'Need your approval', value: applications.filter((a) => { const s = getStageAccess(a); return (s.trainingComplete && !s.documentsApproved) || (s.documentsComplete && !s.joiningApproved); }).length },
   ];
 
   return (
@@ -226,6 +226,7 @@ function AdminConsole() {
                     <th scope="col" className="px-5 py-3 font-medium">Department</th>
                     <th scope="col" className="px-5 py-3 font-medium">Preferred slot</th>
                     <th scope="col" className="px-5 py-3 font-medium">Status</th>
+                    <th scope="col" className="px-5 py-3 font-medium">Approvals</th>
                     <th scope="col" className="px-5 py-3 font-medium"><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
@@ -244,9 +245,10 @@ function AdminConsole() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-5 py-4 text-navy-600">{a.department}</td>
+                      <td className="px-5 py-4 text-navy-600">{a.department}<span className="mt-1 block"><ProgramTag app={a} /></span></td>
                       <td className="whitespace-nowrap px-5 py-4 text-navy-600">{formatDate(a.preferredDate)}<br /><span className="text-xs text-navy-400">{a.preferredTime}</span></td>
                       <td className="px-5 py-4"><StatusBadge status={a.status} /></td>
+                      <td className="px-5 py-4"><ApprovalChips app={a} /></td>
                       <td className="px-5 py-4 text-right">
                         <Button size="sm" variant="secondary" onClick={() => setSelectedId(a.id)}>Review</Button>
                       </td>
@@ -265,7 +267,7 @@ function AdminConsole() {
                         {isNew(a) && <span className="ml-2 rounded-full bg-brand-blue px-2 py-0.5 text-[10px] font-semibold uppercase text-white">New</span>}
                       </span>
                       <span className="block truncate text-xs text-navy-400">{a.department} · <span className="font-mono">{a.id}</span></span>
-                      <span className="mt-2 block"><StatusBadge status={a.status} /></span>
+                      <span className="mt-2 flex flex-wrap items-center gap-1.5"><StatusBadge status={a.status} /><ProgramTag app={a} /><ApprovalChips app={a} /></span>
                     </span>
                     <Icon name="arrowRight" className="shrink-0 text-navy-300" />
                   </button>
@@ -289,9 +291,36 @@ function AdminConsole() {
   );
 }
 
+function ApprovalChips({ app }: { app: Application }) {
+  const a = getStageAccess(app);
+  const chips: { label: string; tone: 'ok' | 'wait' | 'off' }[] = [
+    { label: 'Docs', tone: a.documentsApproved ? 'ok' : a.trainingComplete ? 'wait' : 'off' },
+    { label: 'Joining', tone: a.joiningApproved ? 'ok' : a.documentsComplete ? 'wait' : 'off' },
+  ];
+  const cls = { ok: 'border-emerald-200 bg-emerald-50 text-emerald-700', wait: 'border-amber-200 bg-amber-50 text-amber-800', off: 'border-navy-100 text-navy-400' };
+  return (
+    <span className="inline-flex flex-wrap gap-1.5">
+      {chips.map((c) => (
+        <span key={c.label} title={c.tone === 'ok' ? 'Approved' : c.tone === 'wait' ? 'Needs your approval' : 'Not yet'} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${cls[c.tone]}`}>
+          {c.tone === 'ok' ? <Icon name="check" size={11} strokeWidth={3} /> : c.tone === 'wait' ? <Icon name="clock" size={11} /> : null}
+          {c.label}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function ProgramTag({ app }: { app: Application }) {
+  return app.program === 'Internship' ? (
+    <span className="inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">Internship · {app.internshipDuration}</span>
+  ) : (
+    <span className="inline-flex items-center rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-800">Job</span>
+  );
+}
+
 function ReviewDialog({ app, onClose, onDone }: { app: Application; onClose: () => void; onDone: (msg: string) => void }) {
   const { updateApplication, deleteApplication, fetchResume } = usePortal();
-  const [tab, setTab] = useState<'details' | 'interview' | 'status'>('details');
+  const [tab, setTab] = useState<'details' | 'interview' | 'approvals' | 'status'>('details');
   const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -333,6 +362,7 @@ function ReviewDialog({ app, onClose, onDone }: { app: Application; onClose: () 
   const tabs = [
     { key: 'details', label: 'Candidate' },
     { key: 'interview', label: 'Interview decision' },
+    { key: 'approvals', label: 'Access approvals' },
     { key: 'status', label: 'Status & onboarding' },
   ] as const;
 
@@ -340,7 +370,7 @@ function ReviewDialog({ app, onClose, onDone }: { app: Application; onClose: () 
     <Modal open onClose={onClose} title={app.fullName} subtitle={`${app.id} · ${app.department}`} size="xl">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <StatusBadge status={app.status} />
-        <div role="tablist" aria-label="Review sections" className="inline-flex rounded-full bg-navy-50 p-1">
+        <div role="tablist" aria-label="Review sections" className="inline-flex flex-wrap rounded-2xl bg-navy-50 p-1">
           {tabs.map((t) => (
             <button
               key={t.key}
@@ -365,6 +395,7 @@ function ReviewDialog({ app, onClose, onDone }: { app: Application; onClose: () 
               ['Mobile', app.mobile],
               ['Email', app.email],
               ['Location', `${app.city}, ${app.state}`],
+              ['Applying for', app.program === 'Internship' ? `Internship · ${app.internshipDuration}` : 'Job'],
               ['Department', app.department],
               ['Preferred date', formatDate(app.preferredDate)],
               ['Preferred time', app.preferredTime],
@@ -471,6 +502,66 @@ function ReviewDialog({ app, onClose, onDone }: { app: Application; onClose: () 
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {tab === 'approvals' && (
+        <div className="space-y-4">
+          <p className="text-sm text-navy-500">
+            Give application <span className="font-mono text-navy-700">{app.id}</span> access to the next stages. You can approve in advance — each stage opens for the
+            candidate as soon as the previous one is complete and it is approved here.
+          </p>
+          {([
+            {
+              key: 'documents' as const,
+              title: 'Document access',
+              icon: 'file' as const,
+              approved: progress.documentsApproved,
+              at: app.approvals.documents?.approvedAt,
+              ready: progress.trainingComplete,
+              readyText: progress.trainingComplete ? 'Training complete — ready for document access.' : `Training: ${progress.completedLessons}/${progress.totalLessons} lessons complete.`,
+              help: 'Lets the candidate open the Documents page (they still need the document access code).',
+            },
+            {
+              key: 'joining' as const,
+              title: 'Joining',
+              icon: 'flag' as const,
+              approved: progress.joiningApproved,
+              at: app.approvals.joining?.approvedAt,
+              ready: progress.documentsComplete,
+              readyText: progress.documentsComplete ? 'All documents signed — ready for joining approval.' : `Documents: ${progress.signedCount}/${progress.totalDocuments} signed.`,
+              help: 'Unlocks the Joining page with the joining confirmation for this candidate.',
+            },
+          ]).map((s) => (
+            <div key={s.key} className={`rounded-xl border p-5 ${s.approved ? 'border-emerald-200 bg-emerald-50/50' : s.ready ? 'border-amber-200 bg-amber-50/50' : 'border-navy-100'}`}>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex gap-3">
+                  <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${s.approved ? 'bg-emerald-600 text-white' : 'bg-navy-50 text-navy-600'}`}>
+                    <Icon name={s.approved ? 'check' : s.icon} size={19} />
+                  </span>
+                  <div>
+                    <p className="font-semibold text-navy-900">
+                      {s.title}{' '}
+                      <span className={`ml-1 text-xs font-medium ${s.approved ? 'text-emerald-700' : s.ready ? 'text-amber-800' : 'text-navy-400'}`}>
+                        {s.approved ? `Approved${s.at ? ' · ' + formatDateTime(s.at) : ''}` : s.ready ? 'Waiting for your approval' : 'Not approved'}
+                      </span>
+                    </p>
+                    <p className="mt-0.5 text-sm text-navy-500">{s.readyText}</p>
+                    <p className="mt-0.5 text-xs text-navy-400">{s.help}</p>
+                  </div>
+                </div>
+                {s.approved ? (
+                  <Button size="sm" variant="secondary" disabled={busy} onClick={() => run(() => updateApplication(app.id, { approvals: { [s.key]: false } }), `${s.title} approval withdrawn for ${app.fullName}.`)}>
+                    Withdraw
+                  </Button>
+                ) : (
+                  <Button size="sm" variant="success" icon="check" disabled={busy} onClick={() => run(() => updateApplication(app.id, { approvals: { [s.key]: true } }), `${s.title} approved for ${app.fullName}.`)}>
+                    Approve {s.title.toLowerCase()}
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))}
         </div>
       )}
 

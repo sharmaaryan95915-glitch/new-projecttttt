@@ -46,6 +46,8 @@ export type ApplicationField =
   | 'preferredDate'
   | 'preferredTime'
   | 'department'
+  | 'program'
+  | 'internshipDuration'
   | 'resume'
   | 'consent';
 
@@ -58,6 +60,8 @@ export interface ApplicationFormValues {
   preferredDate: string;
   preferredTime: string;
   department: string;
+  program: 'Job' | 'Internship';
+  internshipDuration: string;
   resume: File | null;
   additionalInfo: string;
   consent: boolean;
@@ -78,6 +82,7 @@ export function validateApplication(v: ApplicationFormValues): FieldErrors<Appli
 
   if (!v.city.trim()) e.city = 'Current city is required.';
   if (!v.state) e.state = 'Please select your state.';
+  if (v.program === 'Internship' && !v.internshipDuration) e.internshipDuration = 'Choose an internship duration.';
 
   if (!v.preferredDate) e.preferredDate = 'Choose a preferred interview date.';
   else if (v.preferredDate < todayISO()) e.preferredDate = 'Date cannot be in the past.';

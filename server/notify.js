@@ -12,6 +12,7 @@ export async function notifyNewApplication(app, adminUrl) {
   const rows = [
     ['Reference', app.id],
     ['Name', app.fullName],
+    ['Programme', app.program === 'Internship' ? `Internship (${app.internshipDuration})` : 'Job'],
     ['Department', app.department],
     ['Mobile', app.mobile],
     ['Email', app.email],
@@ -28,7 +29,7 @@ export async function notifyNewApplication(app, adminUrl) {
       body: JSON.stringify({
         from: process.env.NOTIFY_FROM || 'Pay&Serve Careers <onboarding@resend.dev>',
         to: to.split(',').map((s) => s.trim()).filter(Boolean),
-        subject: `New application: ${app.fullName} — ${app.department}`,
+        subject: `New ${app.program === 'Internship' ? 'internship' : 'job'} application: ${app.fullName} — ${app.department}`,
         html,
       }),
     });

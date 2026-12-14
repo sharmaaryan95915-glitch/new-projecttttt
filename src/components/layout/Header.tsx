@@ -13,12 +13,12 @@ export function Header({ route }: { route: Route }) {
 
   const locked: Partial<Record<Route, boolean>> = {
     training: !access.interviewApproved,
-    documents: !access.trainingComplete,
+    documents: !access.documentsAllowed,
     joining: !access.joiningUnlocked,
   };
 
   const linkCls = (active: boolean) =>
-    `relative inline-flex h-16 items-center gap-1.5 px-3 text-[14px] font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-cyan ${
+    `relative inline-flex h-16 items-center gap-1.5 whitespace-nowrap px-2.5 text-[14px] font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-cyan ${
       active ? 'text-navy-900' : 'text-navy-500 hover:text-navy-900'
     }`;
 
@@ -29,7 +29,7 @@ export function Header({ route }: { route: Route }) {
           <Logo size={34} />
         </a>
 
-        <nav aria-label="Primary" className="hidden lg:block">
+        <nav aria-label="Primary" className="hidden xl:block">
           <ul className="flex items-center">
             {NAV_ITEMS.map((item) => {
               const active = route === item.route;
@@ -70,7 +70,7 @@ export function Header({ route }: { route: Route }) {
           </a>
           <button
             type="button"
-            className="grid h-10 w-10 place-items-center rounded-full text-navy-700 hover:bg-navy-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-cyan lg:hidden"
+            className="grid h-10 w-10 place-items-center rounded-full text-navy-700 hover:bg-navy-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-cyan xl:hidden"
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? 'Close menu' : 'Open menu'}
@@ -82,7 +82,7 @@ export function Header({ route }: { route: Route }) {
       </div>
 
       {open && (
-        <nav id="mobile-nav" aria-label="Mobile" className="border-t border-navy-100 bg-surface lg:hidden">
+        <nav id="mobile-nav" aria-label="Mobile" className="border-t border-navy-100 bg-surface xl:hidden">
           <ul className="mx-auto max-w-page px-3 py-2">
             {[...NAV_ITEMS, { route: 'admin' as Route, label: 'Recruitment Admin' }].map((item) => {
               const active = route === item.route;

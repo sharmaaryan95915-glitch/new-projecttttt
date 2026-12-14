@@ -5,6 +5,7 @@ import AdminPage from './pages/AdminPage';
 import ApplicationPage from './pages/ApplicationPage';
 import DocumentsPage from './pages/DocumentsPage';
 import HomePage from './pages/HomePage';
+import InternshipsPage from './pages/InternshipsPage';
 import JoiningPage from './pages/JoiningPage';
 import SchedulePage from './pages/SchedulePage';
 import TrainingPage from './pages/TrainingPage';
@@ -20,6 +21,7 @@ export default function App() {
       <Header route={route} />
       <main id="main" className="flex-1">
         {route === 'home' && <HomePage />}
+        {route === 'internships' && <InternshipsPage />}
         {route === 'schedule' && <SchedulePage />}
         {route === 'application' && <ApplicationPage />}
         {route === 'training' && <TrainingPage />}

@@ -58,6 +58,11 @@ export async function migrate() {
       created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
     );
     CREATE INDEX IF NOT EXISTS candidate_sessions_app_idx ON candidate_sessions (application_id);
+
+    -- v2: job / internship programme and HR approvals for documents and joining
+    ALTER TABLE applications ADD COLUMN IF NOT EXISTS program TEXT NOT NULL DEFAULT 'Job';
+    ALTER TABLE applications ADD COLUMN IF NOT EXISTS internship_duration TEXT NOT NULL DEFAULT '';
+    ALTER TABLE applications ADD COLUMN IF NOT EXISTS approvals JSONB NOT NULL DEFAULT '{}'::jsonb;
   `);
 }
 
@@ -83,6 +88,9 @@ export function toApplication(row) {
     preferredDate: toISODate(row.preferred_date),
     preferredTime: row.preferred_time,
     department: row.department,
+    program: row.program ?? 'Job',
+    internshipDuration: row.internship_duration ?? '',
+    approvals: { documents: row.approvals?.documents ?? null, joining: row.approvals?.joining ?? null },
     additionalInfo: row.additional_info,
     status: row.status,
     history: row.history ?? [],

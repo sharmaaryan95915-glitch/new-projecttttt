@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 
-export const ROUTES = ['home', 'schedule', 'application', 'training', 'documents', 'joining', 'admin'] as const;
+export const ROUTES = ['home', 'internships', 'schedule', 'application', 'training', 'documents', 'joining', 'admin'] as const;
 export type Route = (typeof ROUTES)[number];
 
 export const NAV_ITEMS: { route: Route; label: string }[] = [
   { route: 'home', label: 'Home' },
+  { route: 'internships', label: 'Internships' },
   { route: 'schedule', label: 'Schedule Interview' },
   { route: 'application', label: 'My Application' },
   { route: 'training', label: 'Training' },

@@ -39,11 +39,25 @@ export default function DocumentsPage() {
         actions={<LinkButton href={hrefFor('training')} iconRight="arrowRight">Go to Training</LinkButton>}
       />
     );
+  else if (!access.documentsApproved)
+    body = (
+      <LockedState
+        icon="clock"
+        title="Waiting for document access approval"
+        description={
+          <>
+            Training complete — well done! The Pay&amp;Serve hiring team now needs to approve document access for application{' '}
+            <span className="font-mono text-navy-700">{app.id}</span>. This page updates automatically once it is approved.
+          </>
+        }
+        actions={<LinkButton href={hrefFor('application')} variant="secondary">View My Application</LinkButton>}
+      />
+    );
   else if (!access.documentsUnlocked)
     body = (
       <AccessCodeGate
         title="Enter Document Access Code"
-        description="Training complete. Enter the document access code provided by the Pay&Serve hiring team to review and sign your joining documents."
+        description="Document access approved. Enter the document access code provided by the Pay&Serve hiring team to review and sign your joining documents."
         fieldLabel="Document access code"
         buttonLabel="Unlock Documents"
         onSubmit={unlockDocuments}

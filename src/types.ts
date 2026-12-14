@@ -51,8 +51,24 @@ export interface DocumentsProgress {
   signatures: Record<string, DocumentSignature>;
 }
 
+export type Program = 'Job' | 'Internship';
+
+export interface Approval {
+  approvedAt: string;
+}
+
+/** HR approvals that gate the later onboarding stages. */
+export interface Approvals {
+  documents: Approval | null;
+  joining: Approval | null;
+}
+
 export interface Application {
   id: string;
+  program: Program;
+  /** Only for internships, e.g. "3 Months". */
+  internshipDuration: string;
+  approvals: Approvals;
   fullName: string;
   mobile: string;
   email: string;

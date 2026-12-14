@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
-import { BACKGROUND_VIDEOS, DEPARTMENTS, INDIAN_STATES, INTERVIEW_TIME_SLOTS } from '../config/portal';
+import { BACKGROUND_VIDEOS, DEPARTMENTS, INDIAN_STATES, INTERNSHIP_DURATIONS, INTERVIEW_TIME_SLOTS } from '../config/portal';
 import { usePortal } from '../context/PortalContext';
 import { formatDate, formatFileSize, todayISO } from '../lib/format';
 import { hrefFor } from '../lib/router';
@@ -23,10 +23,18 @@ import { PageBody } from '../components/layout/PageHeader';
 import { ResumePreview } from '../components/ResumePreview';
 
 
-function deptFromHash(): string {
+function hashParams() {
   const q = window.location.hash.split('?')[1];
-  const d = q ? new URLSearchParams(q).get('dept') : null;
+  return new URLSearchParams(q ?? '');
+}
+
+function deptFromHash(): string {
+  const d = hashParams().get('dept');
   return d && (DEPARTMENTS as readonly string[]).includes(d) ? d : '';
+}
+
+function programFromHash(): 'Job' | 'Internship' {
+  return hashParams().get('type') === 'internship' ? 'Internship' : 'Job';
 }
 
 const EMPTY: ApplicationFormValues = {
@@ -38,16 +46,18 @@ const EMPTY: ApplicationFormValues = {
   preferredDate: '',
   preferredTime: '',
   department: '',
+  program: 'Job',
+  internshipDuration: '',
   resume: null,
   additionalInfo: '',
   consent: false,
 };
 
-const FIELD_ORDER: ApplicationField[] = ['fullName', 'mobile', 'email', 'city', 'state', 'preferredDate', 'preferredTime', 'department', 'resume', 'consent'];
+const FIELD_ORDER: ApplicationField[] = ['program', 'internshipDuration', 'fullName', 'mobile', 'email', 'city', 'state', 'preferredDate', 'preferredTime', 'department', 'resume', 'consent'];
 
 export default function SchedulePage() {
   const { submitApplication } = usePortal();
-  const [values, setValues] = useState<ApplicationFormValues>(() => ({ ...EMPTY, department: deptFromHash() }));
+  const [values, setValues] = useState<ApplicationFormValues>(() => ({ ...EMPTY, department: deptFromHash(), program: programFromHash() }));
   const [errors, setErrors] = useState<FieldErrors<ApplicationField>>({});
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -61,6 +71,7 @@ export default function SchedulePage() {
     const onHash = () => {
       const d = deptFromHash();
       if (d) setValues((v) => ({ ...v, department: d }));
+      if (hashParams().get('type') === 'internship') setValues((v) => ({ ...v, program: 'Internship' }));
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -119,6 +130,8 @@ export default function SchedulePage() {
     form.append('preferredDate', values.preferredDate);
     form.append('preferredTime', values.preferredTime);
     form.append('department', values.department);
+    form.append('program', values.program);
+    form.append('internshipDuration', values.program === 'Internship' ? values.internshipDuration : '');
     form.append('additionalInfo', values.additionalInfo.trim());
     form.append('consent', String(values.consent));
     form.append('resume', values.resume!);
@@ -176,7 +189,63 @@ export default function SchedulePage() {
               )}
 
               <Card className="mb-6">
-                <SectionTitle n="01" title="Personal details" />
+                <SectionTitle n="01" title="What are you applying for?" />
+                <div className="px-6 pb-6">
+                  <div role="radiogroup" aria-label="Programme" className="grid gap-3 sm:grid-cols-2">
+                    {([
+                      { v: 'Job', t: 'Job', d: 'Full-time role with the Pay&Serve team.', icon: 'briefcase' },
+                      { v: 'Internship', t: 'Internship', d: 'Real corporate office experience with a certificate.', icon: 'graduation' },
+                    ] as const).map((o) => {
+                      const on = values.program === o.v;
+                      return (
+                        <button
+                          key={o.v}
+                          type="button"
+                          role="radio"
+                          aria-checked={on}
+                          onClick={() => set('program', o.v)}
+                          className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-cyan ${
+                            on ? 'border-brand-blue bg-brand-sky shadow-[0_0_0_3px_rgba(47,110,246,0.15)]' : 'border-navy-100 hover:border-navy-200 hover:bg-navy-50'
+                          }`}
+                        >
+                          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${on ? 'bg-brand-blue text-white' : 'bg-navy-50 text-navy-500'}`}>
+                            <Icon name={o.icon} size={19} />
+                          </span>
+                          <span className="flex-1">
+                            <span className="flex items-center justify-between font-semibold text-navy-900">
+                              {o.t}
+                              <span className={`grid h-5 w-5 place-items-center rounded-full border-2 ${on ? 'border-brand-blue bg-brand-blue text-white' : 'border-navy-200'}`}>
+                                {on && <Icon name="check" size={11} strokeWidth={3} />}
+                              </span>
+                            </span>
+                            <span className="mt-0.5 block text-sm text-navy-500">{o.d}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {values.program === 'Internship' && (
+                    <SelectField
+                      label="Internship duration"
+                      name="internshipDuration"
+                      required
+                      wrapperClassName="mt-5 sm:max-w-xs"
+                      value={values.internshipDuration}
+                      onChange={text('internshipDuration')}
+                      onBlur={blurValidate('internshipDuration')}
+                      error={errors.internshipDuration}
+                    >
+                      <option value="">Choose a duration</option>
+                      {INTERNSHIP_DURATIONS.map((d) => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
+                    </SelectField>
+                  )}
+                </div>
+              </Card>
+
+              <Card className="mb-6">
+                <SectionTitle n="02" title="Personal details" />
                 <div className="grid gap-5 px-6 pb-6 sm:grid-cols-2">
                   <TextField label="Full Name" name="fullName" required autoComplete="name" placeholder="As per government ID" value={values.fullName} onChange={text('fullName')} onBlur={blurValidate('fullName')} error={errors.fullName} wrapperClassName="sm:col-span-2" />
                   <TextField label="Mobile Number" name="mobile" required type="tel" inputMode="tel" autoComplete="tel" placeholder="10-digit mobile number" value={values.mobile} onChange={text('mobile')} onBlur={blurValidate('mobile')} error={errors.mobile} hint="Indian mobile number, e.g. 98XXXXXXXX" maxLength={16} />
@@ -192,7 +261,7 @@ export default function SchedulePage() {
               </Card>
 
               <Card className="mb-6">
-                <SectionTitle n="02" title="Interview preference" />
+                <SectionTitle n="03" title="Interview preference" />
                 <div className="grid gap-5 px-6 pb-6 sm:grid-cols-2">
                   <TextField label="Preferred Interview Date" name="preferredDate" required type="date" min={todayISO()} value={values.preferredDate} onChange={text('preferredDate')} onBlur={blurValidate('preferredDate')} error={errors.preferredDate} hint="Monday to Saturday" />
                   <SelectField label="Preferred Interview Time" name="preferredTime" required value={values.preferredTime} onChange={text('preferredTime')} onBlur={blurValidate('preferredTime')} error={errors.preferredTime}>
@@ -201,7 +270,7 @@ export default function SchedulePage() {
                       <option key={t} value={t}>{t}</option>
                     ))}
                   </SelectField>
-                  <SelectField label="Select Department / Job Role" name="department" required value={values.department} onChange={text('department')} onBlur={blurValidate('department')} error={errors.department} wrapperClassName="sm:col-span-2">
+                  <SelectField label={values.program === 'Internship' ? 'Select Internship Track / Department' : 'Select Department / Job Role'} name="department" required value={values.department} onChange={text('department')} onBlur={blurValidate('department')} error={errors.department} wrapperClassName="sm:col-span-2">
                     <option value="">Choose a department</option>
                     {DEPARTMENTS.map((d) => (
                       <option key={d} value={d}>{d}</option>
@@ -211,7 +280,7 @@ export default function SchedulePage() {
               </Card>
 
               <Card className="mb-6">
-                <SectionTitle n="03" title="Resume & additional information" />
+                <SectionTitle n="04" title="Resume & additional information" />
                 <div className="grid gap-5 px-6 pb-6">
                   <FieldShell label="Upload Resume / CV" required error={errors.resume} hint="PDF or DOCX, maximum 5 MB.">
                     {({ id, describedBy, invalid }) => (
@@ -388,6 +457,7 @@ function SubmissionSuccess({ app, onNew }: { app: Application; onNew: () => void
           <p className="mt-2 text-center text-xs text-navy-400">Save this ID. You can track your application from any device with this ID and your email or mobile number.</p>
 
           <dl className="mt-7 grid gap-x-6 gap-y-3 rounded-xl border border-navy-100 p-5 text-sm sm:grid-cols-2">
+            <div><dt className="text-navy-400">Applying for</dt><dd className="font-medium text-navy-900">{app.program === 'Internship' ? `Internship · ${app.internshipDuration}` : 'Job'}</dd></div>
             <div><dt className="text-navy-400">Department</dt><dd className="font-medium text-navy-900">{app.department}</dd></div>
             <div><dt className="text-navy-400">Preferred slot</dt><dd className="font-medium text-navy-900">{formatDate(app.preferredDate)} · {app.preferredTime}</dd></div>
             <div><dt className="text-navy-400">Status</dt><dd className="font-medium text-navy-900">{app.status}</dd></div>

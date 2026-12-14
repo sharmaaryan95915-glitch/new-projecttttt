@@ -35,7 +35,7 @@ interface PortalContextValue {
   loadApplications: () => Promise<void>;
   updateApplication: (
     id: string,
-    patch: { status?: ApplicationStatus; note?: string; interview?: InterviewDetails | null; joiningDate?: string },
+    patch: { status?: ApplicationStatus; note?: string; interview?: InterviewDetails | null; joiningDate?: string; approvals?: { documents?: boolean; joining?: boolean } },
   ) => Promise<Result>;
   deleteApplication: (id: string) => Promise<Result>;
   fetchResume: (id: string) => Promise<Blob>;

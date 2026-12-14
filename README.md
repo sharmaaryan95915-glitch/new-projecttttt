@@ -58,16 +58,21 @@ The web service serves both the API and the website.
 | Onboarding documents (PDF links) | `shared/onboarding.json` → `documents[].fileUrl` |
 | Departments, statuses, interview time slots | `shared/onboarding.json` |
 | Hero / interview background videos | `src/config/portal.ts` → `BACKGROUND_VIDEOS` |
+| Internship durations | `shared/onboarding.json` → `internshipDurations` |
+| Internship photos (office, team, mentor, certificate) | put images in `public/internships/` and set `src/config/portal.ts` → `INTERNSHIP_IMAGES[...].src` (empty = built-in illustration) |
 
 `shared/onboarding.json` is read by both the website and the server, so the rules stay in one place. The Joining Letter is always the last document and can be signed only after every other document.
 
 ## Try the full flow
 
-1. **Schedule Interview** → submit the form → note your reference ID.
+1. **Schedule Interview** (or **Internships → Apply for Internship**) → choose Job or Internship → submit the form → note your reference ID.
 2. **Admin** → your `ADMIN_PASSWORD` → **Review** the application → **Approve interview**.
 3. **Training** → training access code → mark every lesson as completed.
-4. **Documents** → document access code → **Accept & Sign** each document, typing your full name as submitted.
-5. **Joining** unlocks after the Joining Letter is signed.
+4. **Admin → Review → Access approvals** → **Approve** document access for that application ID.
+5. **Documents** → document access code → **Accept & Sign** each document, typing your full name as submitted.
+6. **Admin → Review → Access approvals** → **Approve** joining. **Joining** opens once the Joining Letter is signed and joining is approved.
+
+Approvals can be given in advance or withdrawn at any time; the server enforces them, not just the page.
 
 ## Project structure
 

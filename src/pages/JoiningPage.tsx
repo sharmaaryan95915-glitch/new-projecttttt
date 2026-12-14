@@ -21,7 +21,10 @@ export default function JoiningPage() {
         ? { route: 'application' as const, label: 'View My Application' }
         : !access.trainingComplete
           ? { route: 'training' as const, label: 'Continue Training' }
-          : { route: 'documents' as const, label: 'Complete Documents' };
+          : !access.documentsComplete
+            ? { route: 'documents' as const, label: 'Complete Documents' }
+            : { route: 'application' as const, label: 'View My Application' };
+    const awaitingApproval = !!app && access.documentsComplete && !access.joiningApproved;
     return (
       <>
         <PageHeader eyebrow="Joining" title="Joining" description="Your joining details appear here once every onboarding document has been signed." />
@@ -32,9 +35,13 @@ export default function JoiningPage() {
             <div className="space-y-8">
               <Journey app={app} />
               <LockedState
-                icon="flag"
-                title="Joining is locked"
-                description={`Complete all onboarding steps to unlock joining. Documents signed: ${access.signedCount} of ${access.totalDocuments}.`}
+                icon={awaitingApproval ? 'clock' : 'flag'}
+                title={awaitingApproval ? 'Waiting for joining approval' : 'Joining is locked'}
+                description={
+                  awaitingApproval
+                    ? 'All documents are signed. The Pay&Serve hiring team will review them and approve your joining — this page unlocks automatically.'
+                    : `Complete all onboarding steps to unlock joining. Documents signed: ${access.signedCount} of ${access.totalDocuments}.`
+                }
                 actions={next && <LinkButton href={hrefFor(next.route)} iconRight="arrowRight">{next.label}</LinkButton>}
               />
             </div>

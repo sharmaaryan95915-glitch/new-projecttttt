@@ -110,9 +110,9 @@ app.post(
       }
       const history = [historyEntry('Application Received', 'Application submitted from the candidate portal.')];
       await client.query(
-        `INSERT INTO applications (id, full_name, mobile, email, city, state, preferred_date, preferred_time, department, additional_info, history)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
-        [id, value.fullName, value.mobile, value.email, value.city, value.state, value.preferredDate, value.preferredTime, value.department, value.additionalInfo, JSON.stringify(history)],
+        `INSERT INTO applications (id, full_name, mobile, email, city, state, preferred_date, preferred_time, department, additional_info, history, program, internship_duration)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+        [id, value.fullName, value.mobile, value.email, value.city, value.state, value.preferredDate, value.preferredTime, value.department, value.additionalInfo, JSON.stringify(history), value.program, value.internshipDuration],
       );
       const isPdf = req.file.originalname.toLowerCase().endsWith('.pdf');
       await client.query(
@@ -200,7 +200,9 @@ app.post('/api/me/training/lessons/:lessonId', candidate, h(async (req, res) => 
 
 app.post('/api/me/documents/unlock', candidate, rateLimit({ key: 'code', windowMs: 15 * 60_000, max: 15 }), h(async (req, res) => {
   const app_ = await getApplication(req.applicationId);
-  if (!stageAccess(app_).trainingComplete) return res.status(403).json({ error: 'Complete your training to access documents.' });
+  const access = stageAccess(app_);
+  if (!access.trainingComplete) return res.status(403).json({ error: 'Complete your training to access documents.' });
+  if (!access.documentsApproved) return res.status(403).json({ error: 'Document access has not been approved by the hiring team yet.' });
   if (!safeEqual(req.body?.code ?? '', DOCUMENTS_CODE, { caseInsensitive: true })) return res.status(400).json({ error: 'Incorrect document access code. Please check and try again.' });
   await query(`UPDATE applications SET documents = jsonb_set(documents, '{unlocked}', 'true'), updated_at = now() WHERE id = $1`, [req.applicationId]);
   res.json({ application: await getApplication(req.applicationId) });
@@ -250,13 +252,13 @@ app.get('/api/admin/applications', admin, h(async (_req, res) => {
 
 app.get('/api/admin/applications.csv', admin, h(async (_req, res) => {
   const { rows } = await query(`${APP_SELECT} ORDER BY a.submitted_at DESC`);
-  const cols = ['id', 'fullName', 'mobile', 'email', 'city', 'state', 'department', 'preferredDate', 'preferredTime', 'status', 'submittedAt', 'additionalInfo'];
+  const cols = ['id', 'program', 'internshipDuration', 'fullName', 'mobile', 'email', 'city', 'state', 'department', 'preferredDate', 'preferredTime', 'status', 'documentsApproved', 'joiningApproved', 'submittedAt', 'additionalInfo'];
   const cell = (v) => {
     let s = String(v ?? '');
     if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; // avoid spreadsheet formula injection
     return `"${s.replace(/"/g, '""')}"`;
   };
-  const csv = [cols.join(','), ...rows.map(toApplication).map((a) => cols.map((c) => cell(a[c])).join(','))].join('\r\n');
+  const csv = [cols.join(','), ...rows.map(toApplication).map((a) => ({ ...a, documentsApproved: a.approvals.documents ? 'Yes' : 'No', joiningApproved: a.approvals.joining ? 'Yes' : 'No' })).map((a) => cols.map((c) => cell(a[c])).join(','))].join('\r\n');
   res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="payandserve-applications.csv"' });
   res.send('﻿' + csv);
 }));
@@ -266,15 +268,15 @@ app.get('/api/admin/applications/:id/resume', admin, h(async (req, res) => sendR
 app.patch('/api/admin/applications/:id', admin, h(async (req, res) => {
   const current = await getApplication(req.params.id);
   if (!current) return res.status(404).json({ error: 'Application not found.' });
-  const { status, note, interview, joiningDate } = req.body ?? {};
+  const { status, note, interview, joiningDate, approvals } = req.body ?? {};
   const sets = [];
   const params = [req.params.id];
+  let history = current.history;
 
   if (status !== undefined) {
     if (!onboarding.statuses.includes(status)) return res.status(400).json({ error: 'Invalid status.' });
     if (status !== current.status || note) {
-      params.push(JSON.stringify([...current.history, historyEntry(status, note)]));
-      sets.push(`history = $${params.length}`);
+      history = [...history, historyEntry(status, note)];
       params.push(status);
       sets.push(`status = $${params.length}`);
     }
@@ -290,6 +292,24 @@ app.patch('/api/admin/applications/:id', admin, h(async (req, res) => {
         : JSON.stringify({ date: interview.date, time: interview.time, mode: interview.mode, instructions: String(interview.instructions ?? '').slice(0, 1000) }),
     );
     sets.push(`interview = $${params.length}`);
+  }
+  if (approvals !== undefined) {
+    if (typeof approvals !== 'object' || approvals === null) return res.status(400).json({ error: 'Invalid approvals.' });
+    const next = { ...current.approvals };
+    const LABEL = { documents: 'Document access', joining: 'Joining' };
+    for (const key of ['documents', 'joining']) {
+      if (approvals[key] === undefined) continue;
+      if (typeof approvals[key] !== 'boolean') return res.status(400).json({ error: 'Invalid approvals.' });
+      if (approvals[key] === !!current.approvals[key]) continue;
+      next[key] = approvals[key] ? { approvedAt: new Date().toISOString() } : null;
+      history = [...history, historyEntry(status ?? current.status, `${LABEL[key]} ${approvals[key] ? 'approved' : 'approval withdrawn'} by the hiring team.`)];
+    }
+    params.push(JSON.stringify(next));
+    sets.push(`approvals = $${params.length}`);
+  }
+  if (history !== current.history) {
+    params.push(JSON.stringify(history));
+    sets.push(`history = $${params.length}`);
   }
   if (joiningDate !== undefined) {
     if (joiningDate && !/^\d{4}-\d{2}-\d{2}$/.test(joiningDate)) return res.status(400).json({ error: 'Invalid joining date.' });

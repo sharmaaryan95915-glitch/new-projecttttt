@@ -86,3 +86,16 @@ export const INDIAN_STATES = [
 ];
 
 export const INTERVIEW_TIME_SLOTS: string[] = onboarding.interviewTimeSlots;
+export const PROGRAMS = onboarding.programs as unknown as readonly ['Job', 'Internship'];
+export const INTERNSHIP_DURATIONS: string[] = onboarding.internshipDurations;
+
+/**
+ * Photos for the internship section. Put files in public/internships/ and set
+ * src (e.g. './internships/office.jpg'); while empty, built-in illustrations are shown.
+ */
+export const INTERNSHIP_IMAGES: Record<'office' | 'team' | 'mentor' | 'certificate', { src: string; alt: string }> = {
+  office: { src: '', alt: 'Interns working at the Pay&Serve office' },
+  team: { src: '', alt: 'Team meeting with interns' },
+  mentor: { src: '', alt: 'Mentor guiding an intern' },
+  certificate: { src: '', alt: 'Internship completion certificate' },
+};

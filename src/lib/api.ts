@@ -68,7 +68,7 @@ export const api = {
   adminUpdate: (
     token: string,
     id: string,
-    patch: { status?: ApplicationStatus; note?: string; interview?: InterviewDetails | null; joiningDate?: string },
+    patch: { status?: ApplicationStatus; note?: string; interview?: InterviewDetails | null; joiningDate?: string; approvals?: { documents?: boolean; joining?: boolean } },
   ) => request<AppResult>(`/admin/applications/${encodeURIComponent(id)}`, { method: 'PATCH', token, json: patch }),
   adminDelete: (token: string, id: string) => request<{ ok: true }>(`/admin/applications/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
 };
