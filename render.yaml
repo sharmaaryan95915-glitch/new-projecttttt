@@ -1,0 +1,35 @@
+databases:
+  - name: payandserve-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "16"
+    databaseName: payandserve_db
+    user: payandserve_db_user
+
+services:
+  - type: web
+    name: payandserve-app
+    runtime: node
+    plan: free
+    region: singapore
+    branch: claude/optimistic-galileo-hvlniw
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: payandserve-db
+          property: connectionString
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: TRAINING_ACCESS_CODE
+        value: TRAIN-2026
+      - key: DOCUMENTS_ACCESS_CODE
+        value: DOCS-2026
+      - key: ALLOWED_ORIGINS
+        value: https://payandserve-portal.onrender.com
