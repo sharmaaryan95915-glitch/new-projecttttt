@@ -18,7 +18,7 @@ function parse(hash: string): Route {
 }
 
 export function hrefFor(route: Route) {
-  return route === 'home' ? '#/' : `#/${route}`;
+  return route === 'home' ? '#home' : `#${route}`;
 }
 
 export function navigate(route: Route) {

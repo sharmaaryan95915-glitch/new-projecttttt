@@ -177,7 +177,7 @@ function DocumentViewer({ doc, onClose, onSign, signedAt }: { doc: OnboardingDoc
       ) : (
         <div className="rounded-xl border border-navy-100 bg-white">
           <div className="flex items-center justify-between border-b border-navy-100 px-6 py-4">
-            <img src="/logo.png" alt="Pay&Serve" className="h-8 w-8" />
+            <img src="./logo.png" alt="Pay&Serve" className="h-8 w-8" />
             <span className="text-xs font-medium uppercase tracking-[0.14em] text-navy-400">Placeholder</span>
           </div>
           <div className="px-6 py-10 sm:px-10">
