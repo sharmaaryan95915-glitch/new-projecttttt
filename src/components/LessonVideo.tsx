@@ -24,7 +24,7 @@ export function LessonVideo({ lesson }: { lesson: TrainingLesson }) {
   const src = lesson.videoFile || lesson.videoUrl;
   if (!src) {
     return (
-      <div className="relative grid aspect-video place-items-center overflow-hidden rounded-xl bg-navy-950 text-center">
+      <div className="relative grid aspect-video place-items-center overflow-hidden rounded-xl bg-ink-deep text-center">
         <div
           className="absolute inset-0 opacity-30"
           style={{ backgroundImage: 'linear-gradient(rgba(46,198,238,0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(46,198,238,0.12) 1px, transparent 1px)', backgroundSize: '32px 32px' }}
@@ -46,14 +46,14 @@ export function LessonVideo({ lesson }: { lesson: TrainingLesson }) {
       <iframe
         src={embed}
         title={lesson.title}
-        className="aspect-video w-full rounded-xl bg-navy-950"
+        className="aspect-video w-full rounded-xl bg-ink-deep"
         allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
         allowFullScreen
       />
     );
   }
   return (
-    <video className="aspect-video w-full rounded-xl bg-navy-950" src={src} controls playsInline preload="metadata">
+    <video className="aspect-video w-full rounded-xl bg-ink-deep" src={src} controls playsInline preload="metadata">
       Your browser does not support embedded video.
     </video>
   );

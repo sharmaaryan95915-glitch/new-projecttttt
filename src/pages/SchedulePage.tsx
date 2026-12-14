@@ -146,7 +146,7 @@ export default function SchedulePage() {
   return (
     <>
       {/* Interview introduction banner with optional background video */}
-      <section className="relative isolate overflow-hidden text-white">
+      <section className="stay-dark relative isolate overflow-hidden text-white">
         <BackgroundVideo source={BACKGROUND_VIDEOS.interview} />
         <div className="relative mx-auto max-w-page px-5 pb-14 pt-14 lg:px-8 lg:pb-16 lg:pt-20">
           <p className="mb-4 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-brand-cyan">
@@ -240,7 +240,7 @@ export default function SchedulePage() {
                         {values.resume ? (
                           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                             <div className="flex min-w-0 items-center gap-3">
-                              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-brand-blue ring-1 ring-navy-100">
+                              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-surface text-brand-blue ring-1 ring-navy-100">
                                 <Icon name="file" size={20} />
                               </span>
                               <div className="min-w-0">
@@ -269,7 +269,7 @@ export default function SchedulePage() {
                           </div>
                         ) : (
                           <div className="flex flex-col items-center py-4 text-center">
-                            <span className="grid h-12 w-12 place-items-center rounded-full bg-white text-brand-blue ring-1 ring-navy-100">
+                            <span className="grid h-12 w-12 place-items-center rounded-full bg-surface text-brand-blue ring-1 ring-navy-100">
                               <Icon name="upload" size={20} />
                             </span>
                             <p className="mt-3 text-sm text-navy-700">

@@ -8,12 +8,12 @@ const base =
   'inline-flex items-center justify-center gap-2 rounded-full font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-cyan focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap';
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-navy-900 text-white hover:bg-navy-800',
-  secondary: 'border border-navy-200 bg-white text-navy-900 hover:border-navy-300 hover:bg-navy-50',
+  primary: 'bg-ink text-white hover:bg-ink-soft',
+  secondary: 'border border-navy-200 bg-surface text-navy-900 hover:border-navy-300 hover:bg-navy-50',
   ghost: 'text-navy-700 hover:bg-navy-50',
-  danger: 'border border-red-200 bg-white text-red-700 hover:bg-red-50',
+  danger: 'border border-red-200 bg-surface text-red-700 hover:bg-red-50',
   success: 'bg-emerald-600 text-white hover:bg-emerald-700',
-  light: 'bg-white text-navy-900 hover:bg-brand-sky',
+  light: 'bg-surface text-navy-900 hover:bg-brand-sky',
   outlineLight: 'border border-white/40 text-white hover:bg-white/10',
 };
 

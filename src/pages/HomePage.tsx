@@ -7,7 +7,13 @@ import { LinkButton } from '../components/ui/Button';
 import { Icon, type IconName } from '../components/ui/Icon';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { Journey } from '../components/Journey';
-import { Logo3D } from '../components/three/Logo3D';
+import { CursorGlow } from '../components/effects/CursorGlow';
+import { Eclipse } from '../components/effects/Eclipse';
+import { LightBeams } from '../components/effects/LightBeams';
+import { LogoEmblem } from '../components/effects/LogoEmblem';
+import { PortalPreview } from '../components/effects/PortalPreview';
+import { ScrollRise } from '../components/effects/ScrollRise';
+import { SpotlightCone } from '../components/effects/SpotlightCone';
 import { Globe3D } from '../components/three/Globe3D';
 import { AnimatedShinyText } from '../components/magicui/animated-shiny-text';
 import { BlurFade } from '../components/magicui/blur-fade';
@@ -41,73 +47,80 @@ export default function HomePage() {
   return (
     <>
       {/* HERO */}
-      <section className="relative isolate overflow-hidden text-white">
+      <section className="stay-dark relative isolate overflow-hidden bg-ink-deep text-white">
         <BackgroundVideo source={BACKGROUND_VIDEOS.hero} />
-        <Particles className="absolute inset-0" quantity={110} ease={70} size={0.5} color="#7fdcf6" />
-        <div className="relative mx-auto grid max-w-page items-center gap-6 px-5 pb-16 pt-14 lg:grid-cols-[1.15fr_1fr] lg:px-8 lg:pb-24 lg:pt-20">
-          <div>
-            <BlurFade delay={0.05}>
-              <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-medium">
-                <span className="h-1.5 w-1.5 rounded-full bg-brand-cyan" aria-hidden="true" />
-                <AnimatedShinyText className="mx-0 max-w-none text-white/75 via-white" shimmerWidth={80}>
-                  Careers at Pay&Serve · Now hiring
-                </AnimatedShinyText>
-              </div>
-            </BlurFade>
-            <BlurFade delay={0.15}>
-              <h1 className="font-display font-wide text-[40px] font-black uppercase leading-[0.92] tracking-tight sm:text-6xl lg:text-[72px]">
-                <span className="whitespace-nowrap">Build your</span>
-                <br />
-                career with
-                <br />
-                <span className="bg-gradient-to-r from-brand-cyan via-sky-300 to-brand-blue bg-clip-text text-transparent">
-                  Pay<Amp />Serve
-                </span>
-              </h1>
-            </BlurFade>
-            <BlurFade delay={0.25}>
-              <p className="mt-7 max-w-xl text-base leading-relaxed text-white/75 sm:text-lg">
-                Start your journey with us. Schedule your interview, complete your training and become part of our team.
-              </p>
-            </BlurFade>
-            <BlurFade delay={0.35}>
-              <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-                <a href={hrefFor('schedule')} className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-navy-950">
-                  <ShimmerButton
-                    tabIndex={-1}
-                    background="linear-gradient(135deg,#2F6EF6,#1f9fd6)"
-                    shimmerColor="#bff3ff"
-                    className="h-12 w-full gap-2 px-6 text-base font-semibold sm:w-auto"
-                  >
-                    Schedule My Interview <Icon name="arrowRight" />
-                  </ShimmerButton>
-                </a>
-                <LinkButton href={hrefFor('application')} variant="outlineLight" size="lg" icon="search">
-                  Track My Application
-                </LinkButton>
-              </div>
-            </BlurFade>
-            {activeApplication && (
-              <BlurFade delay={0.45}>
-                <a
-                  href={hrefFor('application')}
-                  className="mt-8 inline-flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3 text-sm backdrop-blur-sm hover:bg-white/10"
-                >
-                  <span className="text-white/60">Your application</span>
-                  <span className="font-mono text-white/90">{activeApplication.id}</span>
-                  <StatusBadge status={activeApplication.status} />
-                </a>
-              </BlurFade>
-            )}
-          </div>
-
-          <BlurFade delay={0.2} className="order-first lg:order-none">
-            <Logo3D className="mx-auto aspect-square w-full max-w-[300px] sm:max-w-[380px] lg:max-w-[520px]" />
+        <LightBeams count={6} />
+        <Particles className="absolute inset-0" quantity={90} ease={70} size={0.5} color="#7fdcf6" />
+        <CursorGlow />
+        <div className="relative z-10 mx-auto flex max-w-page flex-col items-center px-5 pt-6 text-center lg:px-8 lg:pt-10">
+          <BlurFade delay={0.05}>
+            <LogoEmblem size={96} />
           </BlurFade>
+          <BlurFade delay={0.12}>
+            <div className="-mt-4 mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-medium backdrop-blur-sm">
+              <span className="relative flex h-2 w-2" aria-hidden="true">
+                <span className="absolute inset-0 animate-ping rounded-full bg-brand-cyan/70" />
+                <span className="relative h-2 w-2 rounded-full bg-brand-cyan" />
+              </span>
+              <AnimatedShinyText className="mx-0 max-w-none text-white/75 via-white" shimmerWidth={80}>
+                Careers at Pay&Serve · Now hiring
+              </AnimatedShinyText>
+            </div>
+          </BlurFade>
+          <BlurFade delay={0.2}>
+            <h1 className="mx-auto max-w-4xl font-display font-wide text-[38px] font-black uppercase leading-[0.92] tracking-tight sm:text-6xl lg:text-[76px]">
+              Build your career with{' '}
+              <span className="hero-gradient-text">
+                Pay<Amp />Serve
+              </span>
+            </h1>
+          </BlurFade>
+          <BlurFade delay={0.3}>
+            <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-white/70 sm:text-lg">
+              Start your journey with us. Schedule your interview, complete your training and become part of our team.
+            </p>
+          </BlurFade>
+          <BlurFade delay={0.4}>
+            <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row">
+              <a href={hrefFor('schedule')} className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-ink-deep">
+                <ShimmerButton
+                  tabIndex={-1}
+                  background="linear-gradient(135deg,#2F6EF6,#1f9fd6)"
+                  shimmerColor="#bff3ff"
+                  className="h-12 gap-2 px-6 text-base font-semibold shadow-[0_0_40px_-6px_rgba(46,198,238,0.7)]"
+                >
+                  Schedule My Interview <Icon name="arrowRight" />
+                </ShimmerButton>
+              </a>
+              <LinkButton href={hrefFor('application')} variant="outlineLight" size="lg" icon="search">
+                Track My Application
+              </LinkButton>
+            </div>
+          </BlurFade>
+          {activeApplication && (
+            <BlurFade delay={0.45}>
+              <a
+                href={hrefFor('application')}
+                className="mt-6 inline-flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3 text-sm backdrop-blur-sm hover:bg-white/10"
+              >
+                <span className="text-white/60">Your application</span>
+                <span className="font-mono text-white/90">{activeApplication.id}</span>
+                <StatusBadge status={activeApplication.status} />
+              </a>
+            </BlurFade>
+          )}
+        </div>
+
+        {/* Eclipse horizon with the tracker preview rising out of it */}
+        <div className="relative mt-24 sm:mt-32">
+          <Eclipse className="-top-[70px] sm:-top-[100px]" />
+          <ScrollRise className="relative z-10 mx-auto max-w-[1040px] px-4 pb-14 sm:px-8 sm:pb-20">
+            <PortalPreview />
+          </ScrollRise>
         </div>
 
         {/* Marquee strip */}
-        <div className="relative border-t border-white/10 bg-white/[0.03]">
+        <div className="relative z-10 border-t border-white/10 bg-ink-deep/60 backdrop-blur-md">
           <Marquee pauseOnHover className="py-4 [--duration:45s] [--gap:2.5rem]">
             {MARQUEE_ITEMS.map((t) => (
               <span key={t} className="flex items-center gap-2.5 whitespace-nowrap text-sm font-medium text-white/60">
@@ -120,7 +133,7 @@ export default function HomePage() {
       </section>
 
       {/* STATS */}
-      <section className="border-b border-navy-100 bg-white">
+      <section className="border-b border-navy-100 bg-surface">
         <div className="mx-auto grid max-w-page grid-cols-2 gap-px bg-navy-100 lg:grid-cols-4">
           {[
             { v: DEPARTMENTS.length, l: 'Departments hiring' },
@@ -128,7 +141,7 @@ export default function HomePage() {
             { v: TRAINING_LESSONS.length, l: 'Training modules' },
             { v: INDIAN_STATES.length, l: 'States & UTs welcome' },
           ].map((s, i) => (
-            <BlurFade key={s.l} inView delay={i * 0.08} className="bg-white px-5 py-8 text-center lg:py-10">
+            <BlurFade key={s.l} inView delay={i * 0.08} className="bg-surface px-5 py-8 text-center lg:py-10">
               <p className="font-display font-wide text-4xl font-black text-navy-900 sm:text-5xl">
                 <NumberTicker value={s.v} className="tracking-normal text-navy-900" />
               </p>
@@ -153,7 +166,7 @@ export default function HomePage() {
           {STEPS.map((s, i) => (
             <BlurFade key={s.title} inView delay={i * 0.08}>
               <div role="listitem" className="h-full rounded-2xl">
-                <MagicCard className="h-full rounded-2xl" gradientFrom="#2EC6EE" gradientTo="#2F6EF6" gradientColor="#e8f4fd" gradientSize={220}>
+                <MagicCard className="h-full rounded-2xl" gradientFrom="#2EC6EE" gradientTo="#2F6EF6" gradientColor="var(--color-brand-sky)" gradientSize={220}>
                   <div className="flex h-full flex-col p-6">
                     <div className="flex items-center justify-between">
                       <span className="font-display font-wide text-[40px] font-black leading-none text-navy-100">0{i + 1}</span>
@@ -193,9 +206,9 @@ export default function HomePage() {
                   href={`${hrefFor('schedule')}?dept=${encodeURIComponent(d)}`}
                   className="group block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
                 >
-                  <MagicCard className="h-full rounded-2xl" gradientFrom="#2EC6EE" gradientTo="#2F6EF6" gradientColor="#e8f4fd">
+                  <MagicCard className="h-full rounded-2xl" gradientFrom="#2EC6EE" gradientTo="#2F6EF6" gradientColor="var(--color-brand-sky)">
                     <div className="flex h-full flex-col p-6">
-                      <span className="grid h-11 w-11 place-items-center rounded-xl bg-navy-900 text-brand-cyan transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:rotate-[-6deg]">
+                      <span className="grid h-11 w-11 place-items-center rounded-xl bg-ink text-brand-cyan transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:rotate-[-6deg]">
                         <Icon name={DEPT_META[d].icon} size={20} />
                       </span>
                       <h3 className="mt-6 text-[17px] font-semibold leading-snug text-navy-900">{d}</h3>
@@ -213,7 +226,7 @@ export default function HomePage() {
       </section>
 
       {/* GLOBE */}
-      <section className="relative overflow-hidden bg-white">
+      <section className="relative overflow-hidden bg-surface">
         <div className="mx-auto grid max-w-page items-center gap-10 px-5 py-20 lg:grid-cols-2 lg:px-8 lg:py-24">
           <BlurFade inView>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-blue">Apply from anywhere</p>
@@ -241,7 +254,7 @@ export default function HomePage() {
       </section>
 
       {/* INTERVIEW INTRO */}
-      <section className="relative isolate overflow-hidden text-white">
+      <section className="stay-dark relative isolate overflow-hidden text-white">
         <BackgroundVideo source={BACKGROUND_VIDEOS.interview} overlay="strong" />
         <Particles className="absolute inset-0" quantity={60} ease={80} color="#7fdcf6" />
         <div className="relative mx-auto grid max-w-page gap-12 px-5 py-20 lg:grid-cols-2 lg:items-center lg:px-8 lg:py-24">
@@ -277,6 +290,33 @@ export default function HomePage() {
               </BlurFade>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* FINAL CALL — spotlight */}
+      <section className="stay-dark relative isolate overflow-hidden bg-ink-deep text-white">
+        <LightBeams count={4} className="opacity-60" />
+        <CursorGlow color="rgba(46,198,238,0.14)" />
+        <div className="relative mx-auto flex max-w-page flex-col items-center px-5 pb-20 pt-2 text-center lg:px-8 lg:pb-24">
+          <SpotlightCone>
+            <div className="emblem-tile grid h-20 w-20 place-items-center rounded-[26%]">
+              <img src="./logo.png" alt="" className="h-12 w-12 object-contain" />
+            </div>
+          </SpotlightCone>
+          <BlurFade inView>
+            <h2 className="mt-10 font-display font-wide text-3xl font-extrabold uppercase leading-[0.95] tracking-tight sm:text-[48px]">
+              Your next step starts here
+            </h2>
+            <p className="mx-auto mt-5 max-w-lg text-white/65">Apply in a few minutes. Our hiring team reviews every application and keeps you updated in your tracker.</p>
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <LinkButton href={hrefFor('schedule')} variant="light" size="lg" iconRight="arrowRight">
+                Schedule My Interview
+              </LinkButton>
+              <LinkButton href={hrefFor('application')} variant="outlineLight" size="lg" icon="search">
+                Track My Application
+              </LinkButton>
+            </div>
+          </BlurFade>
         </div>
       </section>
     </>

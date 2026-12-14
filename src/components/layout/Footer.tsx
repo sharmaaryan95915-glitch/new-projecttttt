@@ -4,7 +4,7 @@ import { Logo } from '../ui/Logo';
 
 export function Footer() {
   return (
-    <footer className="mt-auto border-t border-navy-100 bg-navy-950 text-white">
+    <footer className="mt-auto border-t border-white/10 bg-ink-deep text-white">
       <div className="mx-auto grid max-w-page gap-10 px-5 py-14 md:grid-cols-[1.4fr_1fr_1fr] lg:px-8">
         <div>
           <Logo tone="light" showTagline size={40} />

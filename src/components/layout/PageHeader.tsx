@@ -5,7 +5,7 @@ import { BlurFade } from '../magicui/blur-fade';
 /** Inner-page heading band with stretched display typography. */
 export function PageHeader({ eyebrow, title, description, aside }: { eyebrow: string; title: ReactNode; description?: ReactNode; aside?: ReactNode }) {
   return (
-    <section className="relative isolate overflow-hidden border-b border-navy-100 bg-linear-to-b from-brand-sky/70 to-white">
+    <section className="relative isolate overflow-hidden border-b border-navy-100 bg-linear-to-b from-brand-sky/70 to-surface">
       <AnimatedGridPattern
         numSquares={24}
         maxOpacity={0.35}

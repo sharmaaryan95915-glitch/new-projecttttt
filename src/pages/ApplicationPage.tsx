@@ -156,7 +156,7 @@ function ApplicationDashboard({ app }: { app: Application }) {
       <Card className="overflow-hidden">
         <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
-            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-navy-900 font-display font-wide text-lg font-bold text-white">{initials(app.fullName)}</span>
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-ink font-display font-wide text-lg font-bold text-white">{initials(app.fullName)}</span>
             <div className="min-w-0">
               <p className="truncate text-lg font-semibold text-navy-900">{app.fullName}</p>
               <p className="text-sm text-navy-500">{app.department}</p>

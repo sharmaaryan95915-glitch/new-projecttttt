@@ -234,7 +234,7 @@ function AdminConsole() {
                     <tr key={a.id} className="hover:bg-navy-50/40">
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
-                          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-navy-900 text-xs font-semibold text-white">{initials(a.fullName)}</span>
+                          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-xs font-semibold text-white">{initials(a.fullName)}</span>
                           <div className="min-w-0">
                             <p className="font-medium text-navy-900">
                               {a.fullName}
@@ -348,7 +348,7 @@ function ReviewDialog({ app, onClose, onDone }: { app: Application; onClose: () 
               type="button"
               aria-selected={tab === t.key}
               onClick={() => setTab(t.key)}
-              className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${tab === t.key ? 'bg-white text-navy-900 shadow-xs' : 'text-navy-500 hover:text-navy-900'}`}
+              className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${tab === t.key ? 'bg-surface text-navy-900 shadow-xs' : 'text-navy-500 hover:text-navy-900'}`}
             >
               {t.label}
             </button>

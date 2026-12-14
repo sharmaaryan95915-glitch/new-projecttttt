@@ -11,10 +11,10 @@ export function Journey({ app, compact = false }: { app: Application | null; com
           s.state === 'done'
             ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
             : s.state === 'current'
-              ? 'border-brand-blue bg-white text-navy-900 ring-4 ring-brand-blue/10'
+              ? 'border-brand-blue bg-surface text-navy-900 ring-4 ring-brand-blue/10'
               : s.state === 'blocked'
                 ? 'border-red-200 bg-red-50 text-red-700'
-                : 'border-navy-100 bg-white text-navy-400';
+                : 'border-navy-100 bg-surface text-navy-400';
         return (
           <li key={s.key} className={`flex items-center gap-3 rounded-xl border px-3.5 py-3 ${tone}`} aria-current={s.state === 'current' ? 'step' : undefined}>
             <span

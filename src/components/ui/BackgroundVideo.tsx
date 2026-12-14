@@ -14,7 +14,7 @@ export function BackgroundVideo({ source, overlay = 'strong' }: { source: VideoS
   return (
     <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
       {/* Fallback backdrop — always present underneath */}
-      <div className="absolute inset-0 bg-navy-950" />
+      <div className="absolute inset-0 bg-ink-deep" />
       {poster && <img src={poster} alt="" className="absolute inset-0 h-full w-full object-cover" />}
       {!poster && (
         <div
@@ -42,7 +42,7 @@ export function BackgroundVideo({ source, overlay = 'strong' }: { source: VideoS
           onError={() => setFailed(true)}
         />
       )}
-      <div className={`absolute inset-0 ${overlay === 'strong' ? 'bg-navy-950/70' : 'bg-navy-950/50'}`} />
+      <div className={`absolute inset-0 ${overlay === 'strong' ? 'bg-ink-deep/70' : 'bg-ink-deep/50'}`} />
     </div>
   );
 }

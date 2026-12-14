@@ -58,14 +58,14 @@ export function Modal({ open, onClose, title, subtitle, children, footer, size =
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6">
-      <div className="absolute inset-0 bg-navy-950/60" onClick={onClose} aria-hidden="true" />
+      <div className="absolute inset-0 bg-ink-deep/60" onClick={onClose} aria-hidden="true" />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className={`relative flex max-h-[92vh] w-full ${width} flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl focus:outline-hidden sm:rounded-2xl`}
+        className={`relative flex max-h-[92vh] w-full ${width} flex-col overflow-hidden rounded-t-2xl bg-surface shadow-xl focus:outline-hidden sm:rounded-2xl`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-navy-100 px-6 py-4">
           <div>

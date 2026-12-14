@@ -3,6 +3,7 @@ import { usePortal } from '../../context/PortalContext';
 import { hrefFor, NAV_ITEMS, type Route } from '../../lib/router';
 import { Icon } from '../ui/Icon';
 import { Logo } from '../ui/Logo';
+import { ThemeToggle } from '../ui/ThemeToggle';
 
 export function Header({ route }: { route: Route }) {
   const { access, activeApplication } = usePortal();
@@ -22,7 +23,7 @@ export function Header({ route }: { route: Route }) {
     }`;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-navy-100 bg-white/95 backdrop-blur-sm supports-backdrop-filter:bg-white/85">
+    <header className="sticky top-0 z-40 border-b border-navy-100 bg-surface/95 backdrop-blur-sm supports-backdrop-filter:bg-surface/85">
       <div className="mx-auto flex h-16 max-w-page items-center justify-between gap-4 px-5 lg:px-8">
         <a href={hrefFor('home')} className="rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-cyan" aria-label="Pay&Serve — Home">
           <Logo size={34} />
@@ -46,13 +47,14 @@ export function Header({ route }: { route: Route }) {
         </nav>
 
         <div className="flex items-center gap-2">
+          <ThemeToggle />
           {activeApplication && (
             <a
               href={hrefFor('application')}
               className="hidden items-center gap-2 rounded-full border border-navy-100 py-1 pl-1 pr-3 text-xs font-medium text-navy-700 hover:bg-navy-50 sm:flex"
               title="Your application"
             >
-              <span className="grid h-6 w-6 place-items-center rounded-full bg-navy-900 text-[10px] font-semibold text-white">
+              <span className="grid h-6 w-6 place-items-center rounded-full bg-ink text-[10px] font-semibold text-white">
                 {activeApplication.fullName.trim()[0]?.toUpperCase()}
               </span>
               <span className="font-mono">{activeApplication.id}</span>
@@ -61,7 +63,7 @@ export function Header({ route }: { route: Route }) {
           <a
             href={hrefFor('admin')}
             className={`hidden h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium sm:inline-flex ${
-              route === 'admin' ? 'bg-navy-900 text-white' : 'text-navy-600 hover:bg-navy-50'
+              route === 'admin' ? 'bg-ink text-white' : 'text-navy-600 hover:bg-navy-50'
             }`}
           >
             <Icon name="shield" size={15} /> Admin
@@ -80,7 +82,7 @@ export function Header({ route }: { route: Route }) {
       </div>
 
       {open && (
-        <nav id="mobile-nav" aria-label="Mobile" className="border-t border-navy-100 bg-white lg:hidden">
+        <nav id="mobile-nav" aria-label="Mobile" className="border-t border-navy-100 bg-surface lg:hidden">
           <ul className="mx-auto max-w-page px-3 py-2">
             {[...NAV_ITEMS, { route: 'admin' as Route, label: 'Recruitment Admin' }].map((item) => {
               const active = route === item.route;

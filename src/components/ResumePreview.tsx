@@ -47,7 +47,7 @@ export function ResumePreview({ open, onClose, file }: { open: boolean; onClose:
             <a
               href={url}
               download={file.name}
-              className="inline-flex h-11 items-center gap-2 rounded-full border border-navy-200 bg-white px-5 text-[15px] font-medium text-navy-900 hover:bg-navy-50"
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-navy-200 bg-surface px-5 text-[15px] font-medium text-navy-900 hover:bg-navy-50"
             >
               <Icon name="upload" className="rotate-180" /> Download
             </a>
@@ -64,7 +64,7 @@ export function ResumePreview({ open, onClose, file }: { open: boolean; onClose:
         <iframe src={url} title={`Resume: ${file.name}`} className="h-[65vh] w-full rounded-xl border border-navy-100 bg-navy-50" />
       ) : (
         <div className="flex flex-col items-center rounded-xl border border-navy-100 bg-navy-50/50 px-6 py-12 text-center">
-          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white text-brand-blue ring-1 ring-navy-100">
+          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-surface text-brand-blue ring-1 ring-navy-100">
             <Icon name="file" size={26} />
           </span>
           <p className="mt-4 font-medium text-navy-900">{file.name}</p>

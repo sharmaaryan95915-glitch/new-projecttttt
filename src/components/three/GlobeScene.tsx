@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { SceneProps } from './Lazy3D';
+import { useIsNight } from '../../lib/theme';
 
 const R = 1.5;
 
@@ -32,7 +33,7 @@ const FOCUS = toVec(22, 79);
 const BASE_Y = -Math.atan2(FOCUS.x, FOCUS.z);
 const BASE_X = THREE.MathUtils.degToRad(22);
 
-function DotSphere() {
+function DotSphere({ night }: { night: boolean }) {
   const geometry = useMemo(() => {
     const count = 2600;
     const pos = new Float32Array(count * 3);
@@ -49,7 +50,7 @@ function DotSphere() {
   }, []);
   return (
     <points geometry={geometry}>
-      <pointsMaterial color="#2F6EF6" size={0.028} sizeAttenuation transparent opacity={0.7} depthWrite={false} />
+      <pointsMaterial color={night ? '#2EC6EE' : '#2F6EF6'} size={0.028} sizeAttenuation transparent opacity={0.7} depthWrite={false} />
     </points>
   );
 }
@@ -106,6 +107,7 @@ function Markers() {
 }
 
 function Globe({ animate }: { animate: boolean }) {
+  const night = useIsNight();
   const group = useRef<THREE.Group>(null);
   useFrame((state, delta) => {
     const g = group.current;
@@ -121,9 +123,9 @@ function Globe({ animate }: { animate: boolean }) {
       {/* soft solid core so the back dots read as depth */}
       <mesh>
         <sphereGeometry args={[R * 0.985, 64, 48]} />
-        <meshBasicMaterial color="#f4f9ff" />
+        <meshBasicMaterial color={night ? '#0b1a3a' : '#f4f9ff'} />
       </mesh>
-      <DotSphere />
+      <DotSphere night={night} />
       <Arcs />
       <Markers />
     </group>

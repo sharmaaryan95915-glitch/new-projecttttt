@@ -35,9 +35,9 @@ export function AccessCodeGate({ title, description, fieldLabel, buttonLabel, on
   };
 
   return (
-    <div className="relative mx-auto grid max-w-4xl overflow-hidden rounded-3xl border border-navy-100 bg-white shadow-[0_30px_80px_-40px_rgba(10,26,58,0.35)] md:grid-cols-[1fr_1.15fr]">
+    <div className="relative mx-auto grid max-w-4xl overflow-hidden rounded-3xl border border-navy-100 bg-surface shadow-[0_30px_80px_-40px_rgba(10,26,58,0.35)] md:grid-cols-[1fr_1.15fr]">
       <BorderBeam size={160} duration={9} colorFrom="#2EC6EE" colorTo="#2F6EF6" borderWidth={1.5} />
-      <div className="relative flex flex-col justify-between overflow-hidden bg-navy-950 p-8 text-white">
+      <div className="relative flex flex-col justify-between overflow-hidden bg-ink-deep p-8 text-white">
         <div
           className="absolute inset-0 opacity-30"
           style={{

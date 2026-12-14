@@ -54,7 +54,7 @@ export default function JoiningPage() {
 
   return (
     <>
-      <section className="relative isolate overflow-hidden bg-navy-950 text-white">
+      <section className="relative isolate overflow-hidden bg-ink-deep text-white">
         <div
           className="absolute inset-0 opacity-30"
           style={{

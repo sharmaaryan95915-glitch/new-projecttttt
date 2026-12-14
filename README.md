@@ -6,7 +6,7 @@ The complete candidate journey, backed by a PostgreSQL database:
 
 > Application → Interview Approval → Training Access Code → Training Videos → Training Completion → Document Access Code → Digital Document Signing → Joining Letter → Final Joining
 
-- **Frontend:** React 19 + TypeScript + Tailwind CSS v4 (Vite), Magic UI components (Motion), 3D logo and globe with three.js / React Three Fiber.
+- **Frontend:** React 19 + TypeScript + Tailwind CSS v4 (Vite), Magic UI components (Motion), hero light effects (eclipse horizon, light beams, cursor glow, spotlight, scroll-rising preview), 3D globe with three.js / React Three Fiber, and a Day / Night theme switch (remembered per device).
 - **Backend:** Node.js + Express 5 (`server/`), PostgreSQL (`pg`). Resumes are stored in the database.
 - Every application submitted on the site is saved in the database and appears in **Admin** (header → Admin), where you can review, approve, download resumes and export everything as CSV. Optional email alerts are sent for each new application.
 
@@ -78,7 +78,9 @@ src/
   context/PortalContext all app state and actions, calling the API
   lib/api.ts            typed API client
   components/magicui/   Magic UI components (MIT)
-  components/three/     3D logo and globe (lazy-loaded)
+  components/effects/   hero light effects (Eclipse, LightBeams, CursorGlow, SpotlightCone, LogoEmblem, ScrollRise)
+  components/three/     3D globe (lazy-loaded)
+  lib/theme.ts          Day / Night theme
   pages/                Home, Schedule, Application, Training, Documents, Joining, Admin
 ```
 

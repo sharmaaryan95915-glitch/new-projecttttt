@@ -8,6 +8,12 @@
     <meta name="description" content="Pay&Serve Recruitment & Employee Onboarding Portal — A Unique Service Platform." />
     <title>Pay&amp;Serve · Careers &amp; Onboarding</title>
     <meta name="claude:search" content="A recruitment and employee onboarding portal for Pay&amp;Serve. Candidates apply for an interview, track their application, unlock training and documents with access codes, e-sign onboarding documents and reach a joining screen. Includes a recruitment admin console for approving interviews. White, navy and cyan corporate design with wide display type." />
+    <script>
+      try {
+        var t = localStorage.getItem('payandserve:theme');
+        if (t === 'night' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

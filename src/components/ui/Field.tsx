@@ -1,7 +1,7 @@
 import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 
 const control =
-  'block w-full rounded-xl border bg-white px-3.5 text-[15px] text-navy-900 placeholder:text-navy-300 transition-colors focus:outline-hidden focus:ring-4 disabled:bg-navy-50 disabled:text-navy-400';
+  'block w-full rounded-xl border bg-surface px-3.5 text-[15px] text-navy-900 placeholder:text-navy-300 transition-colors focus:outline-hidden focus:ring-4 disabled:bg-navy-50 disabled:text-navy-400';
 const ok = 'border-navy-200 hover:border-navy-300 focus:border-brand-blue focus:ring-brand-blue/15';
 const bad = 'border-red-400 focus:border-red-500 focus:ring-red-500/15';
 

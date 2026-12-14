@@ -103,13 +103,13 @@ function DocumentDashboard({ app }: { app: Application }) {
             return (
               <li key={doc.id} className={`flex flex-col gap-4 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between ${isLetter ? 'bg-brand-sky/40' : ''}`}>
                 <div className="flex min-w-0 gap-4">
-                  <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${sig ? 'bg-emerald-600 text-white' : isLetter ? 'bg-navy-900 text-brand-cyan' : 'bg-navy-50 text-navy-600'}`}>
+                  <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${sig ? 'bg-emerald-600 text-white' : isLetter ? 'bg-ink text-brand-cyan' : 'bg-navy-50 text-navy-600'}`}>
                     {sig ? <Icon name="check" strokeWidth={2.5} /> : <span className="font-display font-wide text-xs font-black">{String(i + 1).padStart(2, '0')}</span>}
                   </span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold text-navy-900">{doc.title}</h3>
-                      {isLetter && <span className="rounded-full bg-navy-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">Final document</span>}
+                      {isLetter && <span className="rounded-full bg-ink px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">Final document</span>}
                       <Pill tone={sig ? 'done' : blocked ? 'locked' : 'pending'}>{sig ? 'Signed' : blocked ? 'Locked' : 'Pending'}</Pill>
                     </div>
                     <p className="mt-0.5 text-sm text-navy-500">{doc.description}</p>
@@ -175,7 +175,7 @@ function DocumentViewer({ doc, onClose, onSign, signedAt }: { doc: OnboardingDoc
       {doc?.fileUrl ? (
         <iframe src={doc.fileUrl} title={doc.title} className="h-[65vh] w-full rounded-xl border border-navy-100" />
       ) : (
-        <div className="rounded-xl border border-navy-100 bg-white">
+        <div className="rounded-xl border border-navy-100 bg-surface">
           <div className="flex items-center justify-between border-b border-navy-100 px-6 py-4">
             <img src="./logo.png" alt="Pay&Serve" className="h-8 w-8" />
             <span className="text-xs font-medium uppercase tracking-[0.14em] text-navy-400">Placeholder</span>
