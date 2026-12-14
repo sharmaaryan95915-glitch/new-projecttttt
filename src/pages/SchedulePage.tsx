@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
-import { BACKGROUND_VIDEOS, DEPARTMENTS, INDIAN_STATES, INTERVIEW_TIME_SLOTS, type Department } from '../config/portal';
+import { BACKGROUND_VIDEOS, DEPARTMENTS, INDIAN_STATES, INTERVIEW_TIME_SLOTS } from '../config/portal';
 import { usePortal } from '../context/PortalContext';
-import { fileToDataUrl } from '../lib/api';
 import { formatDate, formatFileSize, todayISO } from '../lib/format';
 import { hrefFor } from '../lib/router';
 import {
@@ -23,8 +22,6 @@ import { Notice } from '../components/ui/Notice';
 import { PageBody } from '../components/layout/PageHeader';
 import { ResumePreview } from '../components/ResumePreview';
 
-/** Resume previews are persisted only up to this size to protect localStorage quota. */
-const MAX_STORED_PREVIEW = 1.5 * 1024 * 1024;
 
 function deptFromHash(): string {
   const q = window.location.hash.split('?')[1];
@@ -53,6 +50,7 @@ export default function SchedulePage() {
   const [values, setValues] = useState<ApplicationFormValues>(() => ({ ...EMPTY, department: deptFromHash() }));
   const [errors, setErrors] = useState<FieldErrors<ApplicationField>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<Application | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -111,32 +109,28 @@ export default function SchedulePage() {
       return;
     }
     setSubmitting(true);
-    try {
-      const file = values.resume!;
-      let dataUrl: string | undefined;
-      if (file.size <= MAX_STORED_PREVIEW) {
-        try {
-          dataUrl = await fileToDataUrl(file);
-        } catch {
-          dataUrl = undefined;
-        }
-      }
-      const app = submitApplication({
-        fullName: values.fullName.trim().replace(/\s+/g, ' '),
-        mobile: normaliseMobile(values.mobile),
-        email: values.email.trim().toLowerCase(),
-        city: values.city.trim(),
-        state: values.state,
-        preferredDate: values.preferredDate,
-        preferredTime: values.preferredTime,
-        department: values.department as Department,
-        resume: { name: file.name, size: file.size, type: file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'), dataUrl },
-        additionalInfo: values.additionalInfo.trim(),
-      });
-      setSubmitted(app);
+    setServerError(null);
+    const form = new FormData();
+    form.append('fullName', values.fullName.trim().replace(/\s+/g, ' '));
+    form.append('mobile', normaliseMobile(values.mobile));
+    form.append('email', values.email.trim().toLowerCase());
+    form.append('city', values.city.trim());
+    form.append('state', values.state);
+    form.append('preferredDate', values.preferredDate);
+    form.append('preferredTime', values.preferredTime);
+    form.append('department', values.department);
+    form.append('additionalInfo', values.additionalInfo.trim());
+    form.append('consent', String(values.consent));
+    form.append('resume', values.resume!);
+    const res = await submitApplication(form);
+    setSubmitting(false);
+    if (res.ok && res.application) {
+      setSubmitted(res.application);
       window.scrollTo({ top: 0 });
-    } finally {
-      setSubmitting(false);
+    } else if (!res.ok) {
+      setServerError(res.error);
+      if (res.fields) setErrors(res.fields as FieldErrors<ApplicationField>);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
@@ -176,7 +170,8 @@ export default function SchedulePage() {
         ) : (
           <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
             <form ref={formRef} onSubmit={onSubmit} noValidate aria-describedby="form-note">
-              {errorCount > 0 && (
+              {serverError && <Notice tone="error" title={serverError} className="mb-6" />}
+              {!serverError && errorCount > 0 && (
                 <Notice tone="error" title={`Please fix ${errorCount} field${errorCount > 1 ? 's' : ''} before submitting.`} className="mb-6" />
               )}
 
@@ -278,7 +273,7 @@ export default function SchedulePage() {
                               <Icon name="upload" size={20} />
                             </span>
                             <p className="mt-3 text-sm text-navy-700">
-                              <button type="button" className="font-semibold text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan" onClick={() => fileInput.current?.click()}>
+                              <button type="button" className="font-semibold text-brand-blue hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-cyan" onClick={() => fileInput.current?.click()}>
                                 Choose a file
                               </button>{' '}
                               or drag and drop it here
@@ -306,7 +301,7 @@ export default function SchedulePage() {
                         name="consent"
                         checked={values.consent}
                         onChange={(e) => set('consent', e.target.checked)}
-                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-navy-300 text-brand-blue focus:ring-brand-blue"
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded-sm border-navy-300 text-brand-blue focus:ring-brand-blue"
                         aria-invalid={!!errors.consent}
                       />
                       <span>
@@ -341,8 +336,8 @@ export default function SchedulePage() {
                   ))}
                 </ol>
               </Card>
-              <Notice tone="neutral" title="Prototype">
-                This demo stores your application only in this browser. It is not sent to Pay&Serve HR.
+              <Notice tone="neutral" title="Your data is secure">
+                Your application and resume are sent directly to the Pay&Serve hiring team and stored securely.
               </Notice>
             </aside>
           </div>
@@ -382,7 +377,7 @@ function SubmissionSuccess({ app, onNew }: { app: Application; onNew: () => void
             <Icon name="check" size={26} strokeWidth={2.5} />
           </span>
           <h2 className="mt-5 font-display font-wide text-2xl font-extrabold uppercase text-navy-900">Application received</h2>
-          <p className="mt-2 text-navy-500">Thank you, {app.fullName.split(' ')[0]}. Your interview request has been recorded on this device.</p>
+          <p className="mt-2 text-navy-500">Thank you, {app.fullName.split(' ')[0]}. Your interview request has been sent to the Pay&Serve hiring team.</p>
         </div>
         <div className="px-8 py-7">
           <p className="text-center text-xs font-semibold uppercase tracking-[0.16em] text-navy-400">Temporary reference ID</p>
@@ -390,7 +385,7 @@ function SubmissionSuccess({ app, onNew }: { app: Application; onNew: () => void
             <span className="font-mono text-2xl font-semibold tracking-wider text-navy-900 sm:text-3xl">{app.id}</span>
             <Button size="sm" variant="secondary" onClick={copy} aria-live="polite">{copied ? 'Copied' : 'Copy'}</Button>
           </div>
-          <p className="mt-2 text-center text-xs text-navy-400">Save this ID along with your email or mobile number to track your application.</p>
+          <p className="mt-2 text-center text-xs text-navy-400">Save this ID. You can track your application from any device with this ID and your email or mobile number.</p>
 
           <dl className="mt-7 grid gap-x-6 gap-y-3 rounded-xl border border-navy-100 p-5 text-sm sm:grid-cols-2">
             <div><dt className="text-navy-400">Department</dt><dd className="font-medium text-navy-900">{app.department}</dd></div>

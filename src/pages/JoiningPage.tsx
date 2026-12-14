@@ -90,7 +90,7 @@ export default function JoiningPage() {
                   </span>
                   <div className="min-w-0">
                     <dt className="text-xs font-medium uppercase tracking-[0.12em] text-navy-400">{it.label}</dt>
-                    <dd className="mt-1 break-words font-semibold text-navy-900">{it.value}</dd>
+                    <dd className="mt-1 wrap-break-word font-semibold text-navy-900">{it.value}</dd>
                   </div>
                 </div>
               ))}

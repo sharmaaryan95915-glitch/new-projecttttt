@@ -17,14 +17,14 @@ export function Header({ route }: { route: Route }) {
   };
 
   const linkCls = (active: boolean) =>
-    `relative inline-flex h-16 items-center gap-1.5 px-3 text-[14px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-cyan ${
+    `relative inline-flex h-16 items-center gap-1.5 px-3 text-[14px] font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-cyan ${
       active ? 'text-navy-900' : 'text-navy-500 hover:text-navy-900'
     }`;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-navy-100 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
+    <header className="sticky top-0 z-40 border-b border-navy-100 bg-white/95 backdrop-blur-sm supports-backdrop-filter:bg-white/85">
       <div className="mx-auto flex h-16 max-w-page items-center justify-between gap-4 px-5 lg:px-8">
-        <a href={hrefFor('home')} className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan" aria-label="Pay&Serve — Home">
+        <a href={hrefFor('home')} className="rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-cyan" aria-label="Pay&Serve — Home">
           <Logo size={34} />
         </a>
 
@@ -50,7 +50,7 @@ export function Header({ route }: { route: Route }) {
             <a
               href={hrefFor('application')}
               className="hidden items-center gap-2 rounded-full border border-navy-100 py-1 pl-1 pr-3 text-xs font-medium text-navy-700 hover:bg-navy-50 sm:flex"
-              title="Current application on this device"
+              title="Your application"
             >
               <span className="grid h-6 w-6 place-items-center rounded-full bg-navy-900 text-[10px] font-semibold text-white">
                 {activeApplication.fullName.trim()[0]?.toUpperCase()}
@@ -68,7 +68,7 @@ export function Header({ route }: { route: Route }) {
           </a>
           <button
             type="button"
-            className="grid h-10 w-10 place-items-center rounded-full text-navy-700 hover:bg-navy-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan lg:hidden"
+            className="grid h-10 w-10 place-items-center rounded-full text-navy-700 hover:bg-navy-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-cyan lg:hidden"
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? 'Close menu' : 'Open menu'}

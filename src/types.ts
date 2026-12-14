@@ -18,8 +18,6 @@ export interface ResumeFile {
   name: string;
   size: number;
   type: string;
-  /** Data URL kept for local preview when the file is small enough for localStorage. */
-  dataUrl?: string;
 }
 
 export interface StatusEvent {
@@ -44,6 +42,8 @@ export interface TrainingProgress {
 export interface DocumentSignature {
   signedName: string;
   signedAt: string;
+  /** IP address recorded by the server at signing time. */
+  ip?: string;
 }
 
 export interface DocumentsProgress {
@@ -71,10 +71,5 @@ export interface Application {
   joiningDate: string;
   training: TrainingProgress;
   documents: DocumentsProgress;
-  isDemo?: boolean;
 }
 
-export type NewApplicationInput = Pick<
-  Application,
-  'fullName' | 'mobile' | 'email' | 'city' | 'state' | 'preferredDate' | 'preferredTime' | 'department' | 'resume' | 'additionalInfo'
->;

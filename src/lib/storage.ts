@@ -29,7 +29,8 @@ export function removeKey(key: string) {
 }
 
 export const STORAGE_KEYS = {
-  applications: 'applications',
-  activeApplicationId: 'active-application-id',
-  adminSession: 'admin-session',
+  /** Session token for the candidate's own application (issued by the server). */
+  candidateToken: 'candidate-token',
+  /** Signed admin session token (expires after 12 hours). */
+  adminToken: 'admin-token',
 } as const;

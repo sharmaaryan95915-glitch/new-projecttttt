@@ -1,0 +1,22 @@
+{
+  "lessons": [
+    { "id": "lesson-1", "title": "Lesson 1 · Welcome to Pay&Serve", "description": "Introduction session. Video content will be added by the Pay&Serve team.", "duration": "—", "videoUrl": "", "videoFile": "" },
+    { "id": "lesson-2", "title": "Lesson 2 · Department Orientation", "description": "Orientation for your assigned department. Video content will be added.", "duration": "—", "videoUrl": "", "videoFile": "" },
+    { "id": "lesson-3", "title": "Lesson 3 · Tools & Workflow", "description": "Overview of daily tools and workflow. Video content will be added.", "duration": "—", "videoUrl": "", "videoFile": "" },
+    { "id": "lesson-4", "title": "Lesson 4 · Standards & Conduct", "description": "Service standards and workplace conduct. Video content will be added.", "duration": "—", "videoUrl": "", "videoFile": "" }
+  ],
+  "documents": [
+    { "id": "candidate-info", "title": "Candidate Information Form", "description": "Personal and contact details on record.", "fileUrl": "" },
+    { "id": "identity", "title": "Identity Verification Document", "description": "Declaration for identity verification.", "fileUrl": "" },
+    { "id": "employee-info", "title": "Employee Information Form", "description": "Employment and payroll related information.", "fileUrl": "" },
+    { "id": "policies", "title": "Company Policies & Guidelines", "description": "Acknowledgement of company policies.", "fileUrl": "" },
+    { "id": "confidentiality", "title": "Confidentiality Agreement", "description": "Non-disclosure and data confidentiality terms.", "fileUrl": "" },
+    { "id": "other", "title": "Other Joining Documents", "description": "Additional joining formalities.", "fileUrl": "" },
+    { "id": "joining-letter", "title": "Joining Letter", "description": "Final document — your official joining letter.", "fileUrl": "" }
+  ],
+  "joiningLetterId": "joining-letter",
+  "departments": ["Operations Team", "Marketing & Digital Branding", "Telecaller / Calling Executive", "Human Resources (HR)"],
+  "statuses": ["Application Received", "Under Review", "Interview Approved", "Interview Rejected", "Interview Completed", "Selected", "Not Selected"],
+  "onboardingEligible": ["Interview Approved", "Interview Completed", "Selected"],
+  "interviewTimeSlots": ["10:00 AM", "10:30 AM", "11:00 AM", "11:30 AM", "12:00 PM", "12:30 PM", "02:00 PM", "02:30 PM", "03:00 PM", "03:30 PM", "04:00 PM", "04:30 PM", "05:00 PM"]
+}

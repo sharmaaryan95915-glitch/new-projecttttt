@@ -136,7 +136,7 @@ function DocumentDashboard({ app }: { app: Application }) {
       </Card>
 
       <Notice tone="neutral" title="About electronic signatures in this prototype">
-        Typed-name signatures and timestamps are recorded only in this browser. They are not legally verified and are not shared with Pay&Serve.
+        Your typed-name signature, the date and time, and your IP address are recorded securely with the Pay&Serve hiring team.
       </Notice>
 
       <DocumentViewer
@@ -208,11 +208,15 @@ function SignDialog({ doc, app, onClose }: { doc: OnboardingDocument | null; app
     return () => window.clearInterval(t);
   }, [doc]);
 
-  const submit = (e: FormEvent) => {
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     if (!agree) return setError('Please confirm that you have read and accept this document.');
     if (!name.trim()) return setError('Type your full legal name to sign.');
-    const res = signDocument(doc!.id, name);
+    setBusy(true);
+    const res = await signDocument(doc!.id, name);
+    setBusy(false);
     if (!res.ok) return setError(res.error);
     onClose();
   };
@@ -228,7 +232,7 @@ function SignDialog({ doc, app, onClose }: { doc: OnboardingDocument | null; app
               setAgree(e.target.checked);
               setError(undefined);
             }}
-            className="mt-0.5 h-4 w-4 shrink-0 rounded border-navy-300 text-brand-blue focus:ring-brand-blue"
+            className="mt-0.5 h-4 w-4 shrink-0 rounded-sm border-navy-300 text-brand-blue focus:ring-brand-blue"
           />
           <span>I have read and accept the <strong>{doc?.title}</strong>.</span>
         </label>
@@ -255,11 +259,11 @@ function SignDialog({ doc, app, onClose }: { doc: OnboardingDocument | null; app
 
         {error && <Notice tone="error">{error}</Notice>}
 
-        <p className="text-xs text-navy-400">Prototype only — this electronic signature is not legally verified.</p>
+        <p className="text-xs text-navy-400">By signing, you confirm you have read and accept this document.</p>
 
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" icon="pen">Sign Document</Button>
+          <Button type="submit" icon="pen" disabled={busy}>{busy ? 'Signing…' : 'Sign Document'}</Button>
         </div>
       </form>
     </Modal>

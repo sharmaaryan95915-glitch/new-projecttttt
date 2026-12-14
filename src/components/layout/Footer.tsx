@@ -28,7 +28,7 @@ export function Footer() {
             <li><a href={hrefFor('admin')} className="text-white/70 hover:text-white">Recruitment Admin</a></li>
           </ul>
           <p className="mt-6 rounded-xl border border-white/10 p-4 text-xs leading-relaxed text-white/50">
-            Prototype notice: all data is stored only in this browser. Nothing is sent to Pay&Serve.
+            Applications and onboarding records are stored securely with the Pay&Serve hiring team.
           </p>
         </div>
       </div>

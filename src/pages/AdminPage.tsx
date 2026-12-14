@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ACCESS_CODES, DEPARTMENTS, INTERVIEW_TIME_SLOTS } from '../config/portal';
-import { usePortal } from '../context/PortalContext';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { DEPARTMENTS, INTERVIEW_TIME_SLOTS } from '../config/portal';
+import { usePortal, type Result } from '../context/PortalContext';
 import { formatDate, formatDateTime, formatFileSize, initials, todayISO } from '../lib/format';
 import { getStageAccess } from '../lib/progress';
+import { readJSON, writeJSON } from '../lib/storage';
 import { APPLICATION_STATUSES, type Application, type ApplicationStatus, type InterviewDetails } from '../types';
 import { PageBody, PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/ui/Button';
@@ -13,60 +14,77 @@ import { Modal } from '../components/ui/Modal';
 import { Notice } from '../components/ui/Notice';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { ResumePreview } from '../components/ResumePreview';
+import { BorderBeam } from '../components/magicui/border-beam';
+import { NumberTicker } from '../components/magicui/number-ticker';
+
+const REFRESH_MS = 30_000;
+const LAST_SEEN_KEY = 'admin-last-seen';
 
 export default function AdminPage() {
-  const { isAdmin } = usePortal();
+  const { adminToken } = usePortal();
   return (
     <>
       <PageHeader
         eyebrow="Recruitment Admin"
         title="Hiring console"
-        description="Review interview requests, approve or reject candidates, schedule interviews and manage application status."
+        description="Every application submitted on the website arrives here. Review candidates, approve or reject interviews, and manage onboarding."
         aside={
-          <span className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800">
-            <Icon name="alert" size={14} /> Demo mode · local data only
-          </span>
+          adminToken ? (
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+              </span>
+              Live · auto-refreshing
+            </span>
+          ) : undefined
         }
       />
-      <PageBody>{isAdmin ? <AdminConsole /> : <AdminLogin />}</PageBody>
+      <PageBody>{adminToken ? <AdminConsole /> : <AdminLogin />}</PageBody>
     </>
   );
 }
 
 function AdminLogin() {
   const { adminLogin } = usePortal();
-  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string>();
-  const submit = (e: FormEvent) => {
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!code.trim()) return setError('Enter the admin passcode.');
-    const r = adminLogin(code);
+    if (busy) return;
+    if (!password) return setError('Enter the admin password.');
+    setBusy(true);
+    const r = await adminLogin(password);
+    setBusy(false);
     if (!r.ok) setError(r.error);
   };
   return (
     <div className="mx-auto max-w-md">
-      <Card>
+      <Card className="relative overflow-hidden">
         <CardHeader title="Authorised hiring personnel" subtitle="Sign in to the Recruitment Admin console." />
         <form onSubmit={submit} noValidate className="space-y-5 p-6">
           <TextField
-            label="Admin passcode"
-            name="admin-code"
+            label="Admin password"
+            name="admin-password"
             type="password"
             required
-            autoComplete="off"
-            value={code}
+            autoComplete="current-password"
+            value={password}
             onChange={(e) => {
-              setCode(e.target.value);
+              setPassword(e.target.value);
               setError(undefined);
             }}
             error={error}
-            className="font-mono tracking-wider"
           />
-          <Button type="submit" size="lg" className="w-full" icon="shield">Sign in</Button>
-          <Notice tone="warning">
-            Prototype only: this passcode is checked in the browser and is not secure. Demo passcode: <span className="font-mono font-semibold">{ACCESS_CODES.admin}</span>
-          </Notice>
+          <Button type="submit" size="lg" className="w-full" icon="shield" disabled={busy}>
+            {busy ? 'Signing in…' : 'Sign in'}
+          </Button>
+          <p className="text-xs leading-relaxed text-navy-400">
+            The password is set on the server (ADMIN_PASSWORD). Sessions expire after 12 hours.
+          </p>
         </form>
+        <BorderBeam size={120} duration={8} colorFrom="#2EC6EE" colorTo="#2F6EF6" borderWidth={1.5} />
       </Card>
     </div>
   );
@@ -75,17 +93,34 @@ function AdminLogin() {
 type Filter = 'All' | ApplicationStatus;
 
 function AdminConsole() {
-  const { applications, adminLogout, loadDemoData, resetAllData } = usePortal();
+  const { applications, adminLoading, adminError, loadApplications, adminLogout, downloadCsv } = usePortal();
   const [filter, setFilter] = useState<Filter>('All');
   const [dept, setDept] = useState('All');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [confirmReset, setConfirmReset] = useState(false);
-  const [flash, setFlash] = useState<string | null>(null);
+  const [flash, setFlash] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  const [lastSeen] = useState<string>(() => readJSON<string>(LAST_SEEN_KEY, ''));
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  const loaded = useRef(false);
+
+  useEffect(() => {
+    const load = () => loadApplications().then(() => setUpdatedAt(new Date()));
+    load();
+    const t = window.setInterval(() => document.visibilityState === 'visible' && load(), REFRESH_MS);
+    return () => window.clearInterval(t);
+  }, [loadApplications]);
+
+  // Remember when the admin last looked, so newer applications get a "New" badge next time.
+  useEffect(() => {
+    if (applications.length && !loaded.current) {
+      loaded.current = true;
+      writeJSON(LAST_SEEN_KEY, new Date().toISOString());
+    }
+  }, [applications.length]);
 
   useEffect(() => {
     if (!flash) return;
-    const t = window.setTimeout(() => setFlash(null), 3500);
+    const t = window.setTimeout(() => setFlash(null), 4000);
     return () => window.clearTimeout(t);
   }, [flash]);
 
@@ -100,11 +135,12 @@ function AdminConsole() {
     return applications
       .filter((a) => filter === 'All' || a.status === filter)
       .filter((a) => dept === 'All' || a.department === dept)
-      .filter((a) => !q || [a.fullName, a.id, a.email, a.mobile, a.city].some((v) => v.toLowerCase().includes(q)))
-      .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+      .filter((a) => !q || [a.fullName, a.id, a.email, a.mobile, a.city].some((v) => v.toLowerCase().includes(q)));
   }, [applications, filter, dept, query]);
 
   const selected = applications.find((a) => a.id === selectedId) ?? null;
+  const isNew = (a: Application) => !!lastSeen && a.submittedAt > lastSeen;
+  const newCount = applications.filter(isNew).length;
 
   const stats = [
     { label: 'Total applications', value: counts.All },
@@ -115,16 +151,21 @@ function AdminConsole() {
 
   return (
     <div className="space-y-6">
-      <Notice tone="warning" title="Local demo data">
-        Approvals and status changes are saved only in this browser. They are not shared with other devices or with candidates elsewhere. Open the candidate portal in this same browser to see the effect.
-      </Notice>
-      {flash && <Notice tone="success">{flash}</Notice>}
+      {adminError && <Notice tone="error" title="Couldn't load applications">{adminError}</Notice>}
+      {flash && <Notice tone={flash.tone}>{flash.text}</Notice>}
+      {newCount > 0 && (
+        <Notice tone="info" title={`${newCount} new application${newCount > 1 ? 's' : ''} since your last visit`}>
+          They're marked “New” in the list below.
+        </Notice>
+      )}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {stats.map((s) => (
-          <Card key={s.label} className="p-5">
+          <Card key={s.label} className="relative overflow-hidden p-5">
             <p className="text-xs font-medium uppercase tracking-[0.12em] text-navy-400">{s.label}</p>
-            <p className="mt-2 font-display font-wide text-3xl font-black text-navy-900">{s.value}</p>
+            <p className="mt-2 font-display font-wide text-3xl font-black text-navy-900">
+              {s.value === 0 ? <span>0</span> : <NumberTicker value={s.value} className="tracking-normal text-navy-900" />}
+            </p>
           </Card>
         ))}
       </div>
@@ -147,18 +188,20 @@ function AdminConsole() {
             </SelectField>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="secondary" icon="refresh" disabled={adminLoading} onClick={() => loadApplications().then(() => setUpdatedAt(new Date()))}>
+              {adminLoading ? 'Refreshing…' : 'Refresh'}
+            </Button>
             <Button
               size="sm"
               variant="secondary"
-              icon="sparkle"
-              onClick={() => {
-                const n = loadDemoData();
-                setFlash(n ? `${n} demo application${n > 1 ? 's' : ''} added.` : 'Demo data is already loaded.');
+              icon="file"
+              onClick={async () => {
+                const r = await downloadCsv();
+                if (!r.ok) setFlash({ tone: 'error', text: r.error });
               }}
             >
-              Load demo data
+              Export CSV
             </Button>
-            <Button size="sm" variant="danger" icon="trash" onClick={() => setConfirmReset(true)}>Reset all data</Button>
             <Button size="sm" variant="ghost" icon="logout" onClick={adminLogout}>Sign out</Button>
           </div>
         </div>
@@ -166,14 +209,15 @@ function AdminConsole() {
         {visible.length === 0 ? (
           <div className="px-6 py-16 text-center">
             <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-navy-50 text-navy-400"><Icon name="file" size={22} /></span>
-            <p className="mt-4 font-medium text-navy-900">{applications.length ? 'No applications match these filters' : 'No applications yet'}</p>
+            <p className="mt-4 font-medium text-navy-900">
+              {adminLoading && !applications.length ? 'Loading applications…' : applications.length ? 'No applications match these filters' : 'No applications yet'}
+            </p>
             <p className="mt-1 text-sm text-navy-500">
-              {applications.length ? 'Try clearing the search or filters.' : 'Applications submitted on this device will appear here. You can also load demo data.'}
+              {applications.length ? 'Try clearing the search or filters.' : 'New applications from the website will appear here automatically.'}
             </p>
           </div>
         ) : (
           <>
-            {/* Desktop table */}
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm">
                 <thead className="bg-navy-50/60 text-xs uppercase tracking-[0.08em] text-navy-500">
@@ -194,9 +238,9 @@ function AdminConsole() {
                           <div className="min-w-0">
                             <p className="font-medium text-navy-900">
                               {a.fullName}
-                              {a.isDemo && <span className="ml-2 rounded bg-navy-50 px-1.5 py-0.5 text-[10px] font-medium uppercase text-navy-400">Demo</span>}
+                              {isNew(a) && <span className="ml-2 rounded-full bg-brand-blue px-2 py-0.5 text-[10px] font-semibold uppercase text-white">New</span>}
                             </p>
-                            <p className="font-mono text-xs text-navy-400">{a.id}</p>
+                            <p className="font-mono text-xs text-navy-400">{a.id} · {formatDateTime(a.submittedAt)}</p>
                           </div>
                         </div>
                       </td>
@@ -211,13 +255,15 @@ function AdminConsole() {
                 </tbody>
               </table>
             </div>
-            {/* Mobile list */}
             <ul className="divide-y divide-navy-100 md:hidden">
               {visible.map((a) => (
                 <li key={a.id}>
                   <button type="button" onClick={() => setSelectedId(a.id)} className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left hover:bg-navy-50/40">
                     <span className="min-w-0">
-                      <span className="block truncate font-medium text-navy-900">{a.fullName}</span>
+                      <span className="block truncate font-medium text-navy-900">
+                        {a.fullName}
+                        {isNew(a) && <span className="ml-2 rounded-full bg-brand-blue px-2 py-0.5 text-[10px] font-semibold uppercase text-white">New</span>}
+                      </span>
                       <span className="block truncate text-xs text-navy-400">{a.department} · <span className="font-mono">{a.id}</span></span>
                       <span className="mt-2 block"><StatusBadge status={a.status} /></span>
                     </span>
@@ -228,55 +274,52 @@ function AdminConsole() {
             </ul>
           </>
         )}
+        {updatedAt && <p className="border-t border-navy-100 px-5 py-3 text-xs text-navy-400">Last updated {formatDateTime(updatedAt.toISOString())}</p>}
       </Card>
 
-      {selected && <ReviewDialog app={selected} onClose={() => setSelectedId(null)} onDone={setFlash} />}
-
-      <Modal
-        open={confirmReset}
-        onClose={() => setConfirmReset(false)}
-        title="Reset all data?"
-        subtitle="This clears every application and onboarding progress stored in this browser."
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setConfirmReset(false)}>Cancel</Button>
-            <Button
-              variant="danger"
-              icon="trash"
-              onClick={() => {
-                resetAllData();
-                setConfirmReset(false);
-              }}
-            >
-              Reset everything
-            </Button>
-          </>
-        }
-      >
-        <p className="text-sm text-navy-600">This cannot be undone. You will also be signed out of the admin console.</p>
-      </Modal>
+      {selected && (
+        <ReviewDialog
+          key={selected.id}
+          app={selected}
+          onClose={() => setSelectedId(null)}
+          onDone={(text) => setFlash({ tone: 'success', text })}
+        />
+      )}
     </div>
   );
 }
 
 function ReviewDialog({ app, onClose, onDone }: { app: Application; onClose: () => void; onDone: (msg: string) => void }) {
-  const { approveInterview, rejectInterview, setStatus, updateInterview, setJoiningDate, deleteApplication } = usePortal();
+  const { updateApplication, deleteApplication, fetchResume } = usePortal();
   const [tab, setTab] = useState<'details' | 'interview' | 'status'>('details');
   const [preview, setPreview] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [interview, setInterview] = useState<InterviewDetails>(
-    app.interview ?? {
-      date: app.preferredDate >= todayISO() ? app.preferredDate : todayISO(),
-      time: app.preferredTime,
-      mode: 'In-person',
-      instructions: '',
-    },
+    app.interview ?? { date: app.preferredDate >= todayISO() ? app.preferredDate : todayISO(), time: app.preferredTime, mode: 'In-person', instructions: '' },
   );
   const [iErrors, setIErrors] = useState<{ date?: string; time?: string }>({});
   const [status, setStatusValue] = useState<ApplicationStatus>(app.status);
   const [note, setNote] = useState('');
   const [rejectNote, setRejectNote] = useState('');
+  const [joining, setJoining] = useState(app.joiningDate);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const progress = getStageAccess(app);
+  const resumeSource = useMemo(
+    () => (app.resume ? { name: app.resume.name, size: app.resume.size, load: () => fetchResume(app.id) } : null),
+    [app.resume, app.id, fetchResume],
+  );
+
+  /** Runs a server action with a busy state and error reporting. */
+  const run = async (fn: () => Promise<Result>, success: string, close = false) => {
+    setBusy(true);
+    setError(null);
+    const r = await fn();
+    setBusy(false);
+    if (!r.ok) return setError(r.error);
+    onDone(success);
+    if (close) onClose();
+  };
 
   const validInterview = () => {
     const e: typeof iErrors = {};
@@ -284,19 +327,6 @@ function ReviewDialog({ app, onClose, onDone }: { app: Application; onClose: () 
     if (!interview.time) e.time = 'Select an interview time.';
     setIErrors(e);
     return !e.date && !e.time;
-  };
-
-  const approve = () => {
-    if (!validInterview()) return;
-    approveInterview(app.id, interview);
-    onDone(`Interview approved for ${app.fullName}.`);
-    onClose();
-  };
-
-  const saveInterview = () => {
-    if (!validInterview()) return;
-    updateInterview(app.id, interview);
-    onDone('Interview details updated.');
   };
 
   const isApproved = ['Interview Approved', 'Interview Completed', 'Selected'].includes(app.status);
@@ -318,13 +348,15 @@ function ReviewDialog({ app, onClose, onDone }: { app: Application; onClose: () 
               type="button"
               aria-selected={tab === t.key}
               onClick={() => setTab(t.key)}
-              className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${tab === t.key ? 'bg-white text-navy-900 shadow-sm' : 'text-navy-500 hover:text-navy-900'}`}
+              className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${tab === t.key ? 'bg-white text-navy-900 shadow-xs' : 'text-navy-500 hover:text-navy-900'}`}
             >
               {t.label}
             </button>
           ))}
         </div>
       </div>
+
+      {error && <Notice tone="error" className="mb-5">{error}</Notice>}
 
       {tab === 'details' && (
         <div className="space-y-5">
@@ -390,9 +422,30 @@ function ReviewDialog({ app, onClose, onDone }: { app: Application; onClose: () 
           />
           <div className="flex flex-wrap justify-end gap-2">
             {isApproved ? (
-              <Button icon="check" onClick={saveInterview}>Save interview details</Button>
+              <Button icon="check" disabled={busy} onClick={() => validInterview() && run(() => updateApplication(app.id, { interview }), 'Interview details updated.')}>
+                Save interview details
+              </Button>
             ) : (
-              <Button variant="success" icon="check" onClick={approve}>Approve interview</Button>
+              <Button
+                variant="success"
+                icon="check"
+                disabled={busy}
+                onClick={() =>
+                  validInterview() &&
+                  run(
+                    () =>
+                      updateApplication(app.id, {
+                        status: 'Interview Approved',
+                        note: `Interview scheduled: ${formatDate(interview.date)} at ${interview.time} (${interview.mode}).`,
+                        interview,
+                      }),
+                    `Interview approved for ${app.fullName}.`,
+                    true,
+                  )
+                }
+              >
+                Approve interview
+              </Button>
             )}
           </div>
 
@@ -400,7 +453,7 @@ function ReviewDialog({ app, onClose, onDone }: { app: Application; onClose: () 
             <div className="rounded-xl border border-red-100 bg-red-50/40 p-5">
               <p className="text-sm font-semibold text-navy-900">Reject interview request</p>
               <TextField
-                label="Reason (internal, optional)"
+                label="Note to candidate (optional)"
                 wrapperClassName="mt-3"
                 placeholder="e.g. Profile does not match current openings"
                 value={rejectNote}
@@ -410,11 +463,8 @@ function ReviewDialog({ app, onClose, onDone }: { app: Application; onClose: () 
                 <Button
                   variant="danger"
                   icon="close"
-                  onClick={() => {
-                    rejectInterview(app.id, rejectNote);
-                    onDone(`Interview request rejected for ${app.fullName}.`);
-                    onClose();
-                  }}
+                  disabled={busy}
+                  onClick={() => run(() => updateApplication(app.id, { status: 'Interview Rejected', note: rejectNote }), `Interview request rejected for ${app.fullName}.`, true)}
                 >
                   Reject interview
                 </Button>
@@ -434,12 +484,8 @@ function ReviewDialog({ app, onClose, onDone }: { app: Application; onClose: () 
             </SelectField>
             <TextField label="Note (shown to candidate)" placeholder="Optional" value={note} onChange={(e) => setNote(e.target.value)} />
             <Button
-              disabled={status === app.status && !note.trim()}
-              onClick={() => {
-                setStatus(app.id, status, note);
-                setNote('');
-                onDone(`Status updated to “${status}”.`);
-              }}
+              disabled={busy || (status === app.status && !note.trim())}
+              onClick={() => run(() => updateApplication(app.id, { status, note }), `Status updated to “${status}”.`).then(() => setNote(''))}
             >
               Update status
             </Button>
@@ -449,13 +495,10 @@ function ReviewDialog({ app, onClose, onDone }: { app: Application; onClose: () 
           )}
 
           <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
-            <TextField
-              label="Joining date"
-              type="date"
-              value={app.joiningDate}
-              onChange={(e) => setJoiningDate(app.id, e.target.value)}
-              hint="Shown on the candidate's Joining page. Leave empty to show “To be confirmed”."
-            />
+            <TextField label="Joining date" type="date" value={joining} onChange={(e) => setJoining(e.target.value)} hint="Shown on the candidate's Joining page. Leave empty to show “To be confirmed”." />
+            <Button variant="secondary" disabled={busy || joining === app.joiningDate} onClick={() => run(() => updateApplication(app.id, { joiningDate: joining }), 'Joining date saved.')}>
+              Save date
+            </Button>
           </div>
 
           <div className="grid gap-3 rounded-xl border border-navy-100 p-5 text-sm sm:grid-cols-3">
@@ -491,16 +534,8 @@ function ReviewDialog({ app, onClose, onDone }: { app: Application; onClose: () 
           <div className="flex justify-between border-t border-navy-100 pt-5">
             {confirmDelete ? (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm text-red-700">Delete this application permanently?</span>
-                <Button
-                  size="sm"
-                  variant="danger"
-                  onClick={() => {
-                    deleteApplication(app.id);
-                    onDone('Application deleted.');
-                    onClose();
-                  }}
-                >
+                <span className="text-sm text-red-700">Delete this application and its resume permanently?</span>
+                <Button size="sm" variant="danger" disabled={busy} onClick={() => run(() => deleteApplication(app.id), 'Application deleted.', true)}>
                   Yes, delete
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>Cancel</Button>
@@ -512,7 +547,7 @@ function ReviewDialog({ app, onClose, onDone }: { app: Application; onClose: () 
         </div>
       )}
 
-      {app.resume && <ResumePreview open={preview} onClose={() => setPreview(false)} file={app.resume} />}
+      {resumeSource && <ResumePreview open={preview} onClose={() => setPreview(false)} file={resumeSource} />}
     </Modal>
   );
 }

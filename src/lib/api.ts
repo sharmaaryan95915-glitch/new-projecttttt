@@ -1,51 +1,74 @@
 /**
- * Data access layer.
- *
- * Today every function reads/writes the browser's localStorage, so data lives
- * on THIS device only and is never sent to Pay&Serve. When a backend is
- * introduced, replace the bodies of these functions with authenticated API
- * calls — the rest of the app only talks to this module via PortalContext.
+ * HTTP client for the Pay&Serve API (server/index.js).
+ * VITE_API_URL lets a separately hosted frontend point at the API; by default
+ * the API is served from the same origin as the site.
  */
-import { generateReferenceId } from './id';
-import { readJSON, writeJSON, STORAGE_KEYS } from './storage';
-import type { Application, ApplicationStatus, NewApplicationInput } from '../types';
+import type { Application, InterviewDetails, ApplicationStatus } from '../types';
 
-export function loadApplications(): Application[] {
-  const list = readJSON<Application[]>(STORAGE_KEYS.applications, []);
-  return Array.isArray(list) ? list : [];
+const BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public fields?: Record<string, string>,
+  ) {
+    super(message);
+  }
 }
 
-export function saveApplications(list: Application[]): boolean {
-  if (writeJSON(STORAGE_KEYS.applications, list)) return true;
-  // Quota fallback: drop stored resume previews (metadata is kept) and retry.
-  const slim = list.map((a) => (a.resume ? { ...a, resume: { ...a.resume, dataUrl: undefined } } : a));
-  return writeJSON(STORAGE_KEYS.applications, slim);
+async function request<T>(path: string, init: RequestInit & { token?: string | null; json?: unknown } = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.token) headers.set('Authorization', `Bearer ${init.token}`);
+  let body = init.body;
+  if (init.json !== undefined) {
+    headers.set('Content-Type', 'application/json');
+    body = JSON.stringify(init.json);
+  }
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}/api${path}`, { ...init, headers, body });
+  } catch {
+    throw new ApiError('Could not reach the server. Check your internet connection and try again.', 0);
+  }
+  if (!res.ok) {
+    let data: { error?: string; fields?: Record<string, string> } = {};
+    try {
+      data = await res.json();
+    } catch {
+      /* non-JSON error */
+    }
+    throw new ApiError(data.error || `Request failed (${res.status}).`, res.status, data.fields);
+  }
+  const type = res.headers.get('content-type') || '';
+  return (type.includes('application/json') ? res.json() : res.blob()) as Promise<T>;
 }
 
-export function createApplication(input: NewApplicationInput, existingIds: Set<string>): Application {
-  let id = generateReferenceId();
-  while (existingIds.has(id)) id = generateReferenceId();
-  const now = new Date().toISOString();
-  const status: ApplicationStatus = 'Application Received';
-  return {
-    ...input,
-    id,
-    status,
-    submittedAt: now,
-    updatedAt: now,
-    history: [{ status, at: now, note: 'Application submitted from the candidate portal.' }],
-    interview: null,
-    joiningDate: '',
-    training: { unlocked: false, completedLessons: [] },
-    documents: { unlocked: false, signatures: {} },
-  };
-}
+type AppResult = { application: Application };
+type AppWithToken = AppResult & { token: string };
 
-export function fileToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
+export const api = {
+  submitApplication: (form: FormData) => request<AppWithToken>('/applications', { method: 'POST', body: form }),
+  lookup: (reference: string, contact: string) => request<AppWithToken>('/applications/lookup', { method: 'POST', json: { reference, contact } }),
+
+  me: (token: string) => request<AppResult>('/me', { token }),
+  logout: (token: string) => request<{ ok: true }>('/me/logout', { method: 'POST', token }),
+  myResume: (token: string) => request<Blob>('/me/resume', { token }),
+  unlockTraining: (token: string, code: string) => request<AppResult>('/me/training/unlock', { method: 'POST', token, json: { code } }),
+  setLesson: (token: string, lessonId: string, completed: boolean) =>
+    request<AppResult>(`/me/training/lessons/${encodeURIComponent(lessonId)}`, { method: 'POST', token, json: { completed } }),
+  unlockDocuments: (token: string, code: string) => request<AppResult>('/me/documents/unlock', { method: 'POST', token, json: { code } }),
+  signDocument: (token: string, docId: string, name: string) =>
+    request<AppResult>(`/me/documents/${encodeURIComponent(docId)}/sign`, { method: 'POST', token, json: { name, accepted: true } }),
+
+  adminLogin: (password: string) => request<{ token: string }>('/admin/login', { method: 'POST', json: { password } }),
+  adminList: (token: string) => request<{ applications: Application[] }>('/admin/applications', { token }),
+  adminCsv: (token: string) => request<Blob>('/admin/applications.csv', { token }),
+  adminResume: (token: string, id: string) => request<Blob>(`/admin/applications/${encodeURIComponent(id)}/resume`, { token }),
+  adminUpdate: (
+    token: string,
+    id: string,
+    patch: { status?: ApplicationStatus; note?: string; interview?: InterviewDetails | null; joiningDate?: string },
+  ) => request<AppResult>(`/admin/applications/${encodeURIComponent(id)}`, { method: 'PATCH', token, json: patch }),
+  adminDelete: (token: string, id: string) => request<{ ok: true }>(`/admin/applications/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
+};

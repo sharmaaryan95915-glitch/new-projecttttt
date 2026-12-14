@@ -1,39 +1,36 @@
 import { useEffect, useState } from 'react';
 import { formatFileSize } from '../lib/format';
-import type { ResumeFile } from '../types';
 import { Button } from './ui/Button';
 import { Icon } from './ui/Icon';
 import { Modal } from './ui/Modal';
 import { Notice } from './ui/Notice';
 
-function dataUrlToBlob(dataUrl: string): Blob {
-  const [head, body] = dataUrl.split(',');
-  const mime = /data:([^;]+)/.exec(head)?.[1] ?? 'application/octet-stream';
-  const bin = atob(body);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new Blob([bytes], { type: mime });
-}
+/** A resume either still in the browser (File) or stored on the server (loaded on demand). */
+export type ResumeSource = File | { name: string; size: number; load: () => Promise<Blob> };
 
-/** Previews an in-memory File or a stored resume record. PDFs render inline; DOCX offers download. */
-export function ResumePreview({ open, onClose, file }: { open: boolean; onClose: () => void; file: File | ResumeFile }) {
+/** Previews a resume. PDFs render inline; DOCX files offer a download. */
+export function ResumePreview({ open, onClose, file }: { open: boolean; onClose: () => void; file: ResumeSource }) {
   const [url, setUrl] = useState<string | null>(null);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const isPdf = file.name.toLowerCase().endsWith('.pdf');
 
   useEffect(() => {
     if (!open) return;
     let objectUrl: string | null = null;
-    if (file instanceof File) objectUrl = URL.createObjectURL(file);
-    else if (file.dataUrl) {
-      try {
-        objectUrl = URL.createObjectURL(dataUrlToBlob(file.dataUrl));
-      } catch {
-        objectUrl = null;
-      }
-    }
-    setUrl(objectUrl);
+    let cancelled = false;
+    setStatus('loading');
+    const ready = (blob: Blob) => {
+      if (cancelled) return;
+      objectUrl = URL.createObjectURL(blob);
+      setUrl(objectUrl);
+      setStatus('ready');
+    };
+    if (file instanceof File) ready(file);
+    else file.load().then(ready, () => !cancelled && setStatus('error'));
     return () => {
+      cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
+      setUrl(null);
     };
   }, [open, file]);
 
@@ -59,10 +56,10 @@ export function ResumePreview({ open, onClose, file }: { open: boolean; onClose:
         </>
       }
     >
-      {!url ? (
-        <Notice tone="neutral" title="Preview not available">
-          This resume was too large to keep in browser storage, so only its details were saved. In a production system the file would be fetched securely from the server.
-        </Notice>
+      {status === 'loading' ? (
+        <div className="grid h-[40vh] place-items-center text-sm text-navy-500">Loading resume…</div>
+      ) : status === 'error' || !url ? (
+        <Notice tone="error" title="Couldn't load the resume">Please try again in a moment.</Notice>
       ) : isPdf ? (
         <iframe src={url} title={`Resume: ${file.name}`} className="h-[65vh] w-full rounded-xl border border-navy-100 bg-navy-50" />
       ) : (

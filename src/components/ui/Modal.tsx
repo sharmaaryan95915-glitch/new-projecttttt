@@ -65,14 +65,14 @@ export function Modal({ open, onClose, title, subtitle, children, footer, size =
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className={`relative flex max-h-[92vh] w-full ${width} flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl focus:outline-none sm:rounded-2xl`}
+        className={`relative flex max-h-[92vh] w-full ${width} flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl focus:outline-hidden sm:rounded-2xl`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-navy-100 px-6 py-4">
           <div>
             <h2 className="text-lg font-semibold text-navy-900">{title}</h2>
             {subtitle && <p className="mt-0.5 text-sm text-navy-500">{subtitle}</p>}
           </div>
-          <button data-close type="button" onClick={onClose} className="-mr-2 rounded-full p-2 text-navy-500 hover:bg-navy-50 hover:text-navy-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan" aria-label="Close dialog">
+          <button data-close type="button" onClick={onClose} className="-mr-2 rounded-full p-2 text-navy-500 hover:bg-navy-50 hover:text-navy-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-cyan" aria-label="Close dialog">
             <Icon name="close" />
           </button>
         </div>

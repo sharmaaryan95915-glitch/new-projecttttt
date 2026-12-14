@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { TRAINING_LESSONS } from '../config/portal';
 import { usePortal } from '../context/PortalContext';
 import { formatDateTime } from '../lib/format';
@@ -15,7 +16,16 @@ import { ProgressBar } from '../components/ui/ProgressBar';
 import { Pill, StatusBadge } from '../components/ui/StatusBadge';
 
 export default function TrainingPage() {
-  const { activeApplication: app, access, unlockTraining, toggleLesson } = usePortal();
+  const { activeApplication: app, access, unlockTraining, setLesson } = usePortal();
+  const [pending, setPending] = useState<string | null>(null);
+  const [lessonError, setLessonError] = useState<string | null>(null);
+  const toggleLesson = async (id: string, completed: boolean) => {
+    setPending(id);
+    setLessonError(null);
+    const r = await setLesson(id, completed);
+    setPending(null);
+    if (!r.ok) setLessonError(r.error);
+  };
 
   let body;
   if (!app) body = <NoApplication stage="Training" />;
@@ -80,6 +90,7 @@ export default function TrainingPage() {
           </div>
         </Card>
 
+        {lessonError && <Notice tone="error">{lessonError}</Notice>}
         <div className="flex items-end justify-between">
           <h2 className="font-display font-wide text-xl font-extrabold uppercase text-navy-900">Video lessons</h2>
           <p className="text-sm text-navy-400">{TRAINING_LESSONS.length} lessons</p>
@@ -103,7 +114,8 @@ export default function TrainingPage() {
                     <p className="mt-1 flex-1 text-sm text-navy-500">{lesson.description}</p>
                     <div className="mt-4 flex items-center justify-between gap-3">
                       <span className="flex items-center gap-1.5 text-xs text-navy-400"><Icon name="clock" size={14} /> {lesson.duration}</span>
-                      <Button size="sm" variant={isDone ? 'secondary' : 'primary'} icon={isDone ? 'refresh' : 'check'} onClick={() => toggleLesson(lesson.id)} aria-pressed={isDone}>
+                      <Button size="sm" variant={isDone ? 'secondary' : 'primary'} icon={isDone ? 'refresh' : 'check'} onClick={() => toggleLesson(lesson.id, !isDone)}
+                        disabled={pending === lesson.id} aria-pressed={isDone}>
                         {isDone ? 'Mark as Incomplete' : 'Mark as Completed'}
                       </Button>
                     </div>
@@ -122,7 +134,7 @@ export default function TrainingPage() {
       <PageHeader
         eyebrow="Training"
         title="Training portal"
-        description="Complete every training lesson for your department. Your progress is saved automatically on this device."
+        description="Complete every training lesson for your department. Your progress is saved automatically to your account."
       />
       <PageBody>{body}</PageBody>
     </>

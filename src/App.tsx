@@ -1,7 +1,5 @@
 import { Footer } from './components/layout/Footer';
 import { Header } from './components/layout/Header';
-import { Notice } from './components/ui/Notice';
-import { usePortal } from './context/PortalContext';
 import { useRoute } from './lib/router';
 import AdminPage from './pages/AdminPage';
 import ApplicationPage from './pages/ApplicationPage';
@@ -13,7 +11,6 @@ import TrainingPage from './pages/TrainingPage';
 
 export default function App() {
   const route = useRoute();
-  const { storageWarning } = usePortal();
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -21,11 +18,6 @@ export default function App() {
         Skip to content
       </a>
       <Header route={route} />
-      {storageWarning && (
-        <div className="mx-auto w-full max-w-page px-5 pt-4 lg:px-8">
-          <Notice tone="warning">{storageWarning}</Notice>
-        </div>
-      )}
       <main id="main" className="flex-1">
         {route === 'home' && <HomePage />}
         {route === 'schedule' && <SchedulePage />}

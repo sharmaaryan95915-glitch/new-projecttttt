@@ -7,7 +7,7 @@ export function NoApplication({ stage }: { stage: string }) {
     <LockedState
       icon="user"
       title={`${stage} is locked`}
-      description="We couldn't find an application on this device. Submit an interview request or look up your existing application with your reference ID."
+      description="You haven't opened an application on this browser yet. Submit an interview request or look up your existing application with your reference ID."
       actions={
         <>
           <LinkButton href={hrefFor('schedule')} iconRight="arrowRight">Schedule My Interview</LinkButton>

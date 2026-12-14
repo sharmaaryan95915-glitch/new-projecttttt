@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { usePortal } from '../context/PortalContext';
 import { formatDate, formatDateTime, formatFileSize, initials } from '../lib/format';
 import { hrefFor, type Route } from '../lib/router';
@@ -32,20 +32,23 @@ export default function ApplicationPage() {
 }
 
 function LookupForm() {
-  const { findApplication, setActiveApplication } = usePortal();
+  const { lookupApplication } = usePortal();
+  const [busy, setBusy] = useState(false);
   const [ref, setRef] = useState('');
   const [contact, setContact] = useState('');
   const [errors, setErrors] = useState<{ ref?: string; contact?: string; form?: string }>({});
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     const next: typeof errors = {};
     if (!ref.trim()) next.ref = 'Enter your reference ID.';
     if (!contact.trim()) next.contact = 'Enter your email address or mobile number.';
     if (next.ref || next.contact) return setErrors(next);
-    const app = findApplication(ref, contact);
-    if (!app) return setErrors({ form: 'No application matches these details on this device. Check your reference ID and contact details.' });
-    setActiveApplication(app.id);
+    setBusy(true);
+    const res = await lookupApplication(ref, contact);
+    setBusy(false);
+    if (!res.ok) setErrors({ form: res.error });
   };
 
   return (
@@ -80,7 +83,7 @@ function LookupForm() {
             }}
             error={errors.contact}
           />
-          <Button type="submit" size="lg" className="w-full" icon="search">Track Application</Button>
+          <Button type="submit" size="lg" className="w-full" icon="search" disabled={busy}>{busy ? 'Searching…' : 'Track Application'}</Button>
         </form>
       </Card>
       <div className="space-y-4">
@@ -89,11 +92,8 @@ function LookupForm() {
           <p className="mt-2 text-sm text-navy-500">Submit an interview request to receive your reference ID.</p>
           <LinkButton href={hrefFor('schedule')} variant="secondary" iconRight="arrowRight" className="mt-5">Schedule My Interview</LinkButton>
         </Card>
-        <Notice tone="neutral" title="Data stays on this device">
-          Applications are stored only in this browser in the prototype. An application submitted on another device or browser can't be found here.
-        </Notice>
-        <Notice tone="info" title="Trying the demo?">
-          Open Recruitment Admin and choose “Load demo data”, then track <span className="font-mono">PS-DEMO-C3</span> with <span className="font-mono">priya.nair@example.com</span>.
+        <Notice tone="neutral" title="Track from any device">
+          Your application is stored securely with the Pay&Serve hiring team. Use your reference ID and the email or mobile number you applied with.
         </Notice>
       </div>
     </div>
@@ -142,8 +142,12 @@ const NEXT_STEP: Record<ApplicationStatus, { tone: 'info' | 'warning' | 'success
 };
 
 function ApplicationDashboard({ app }: { app: Application }) {
-  const { setActiveApplication, access } = usePortal();
+  const { closeApplication, access, fetchMyResume } = usePortal();
   const [preview, setPreview] = useState(false);
+  const resumeSource = useMemo(
+    () => (app.resume ? { name: app.resume.name, size: app.resume.size, load: fetchMyResume } : null),
+    [app.resume, fetchMyResume],
+  );
   const step = NEXT_STEP[app.status];
 
   return (
@@ -249,15 +253,15 @@ function ApplicationDashboard({ app }: { app: Application }) {
 
           <Card className="p-6">
             <p className="text-sm font-semibold text-navy-900">Using a shared device?</p>
-            <p className="mt-1 text-sm text-navy-500">Close this application on this browser. You can open it again with your reference ID.</p>
-            <Button variant="secondary" size="sm" icon="logout" className="mt-4" onClick={() => setActiveApplication(null)}>
-              Close application on this device
+            <p className="mt-1 text-sm text-navy-500">Sign out of this application on this browser. You can open it again with your reference ID.</p>
+            <Button variant="secondary" size="sm" icon="logout" className="mt-4" onClick={() => closeApplication()}>
+              Sign out on this device
             </Button>
           </Card>
         </div>
       </div>
 
-      {app.resume && <ResumePreview open={preview} onClose={() => setPreview(false)} file={app.resume} />}
+      {resumeSource && <ResumePreview open={preview} onClose={() => setPreview(false)} file={resumeSource} />}
     </div>
   );
 }
@@ -268,7 +272,7 @@ function Detail({ icon, label, value }: { icon: Parameters<typeof Icon>[0]['name
       <dt className="flex items-center gap-1.5 text-xs font-medium text-navy-400">
         <Icon name={icon} size={14} /> {label}
       </dt>
-      <dd className="mt-1 break-words text-sm font-medium text-navy-900">{value || '—'}</dd>
+      <dd className="mt-1 wrap-break-word text-sm font-medium text-navy-900">{value || '—'}</dd>
     </div>
   );
 }

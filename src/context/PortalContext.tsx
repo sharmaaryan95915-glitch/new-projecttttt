@@ -1,192 +1,235 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ACCESS_CODES, getOrderedDocuments, JOINING_LETTER_ID, TRAINING_LESSONS } from '../config/portal';
-import { createApplication, loadApplications, saveApplications } from '../lib/api';
-import { buildDemoApplications } from '../lib/demoData';
-import { normaliseMobile } from '../lib/validation';
-import { readJSON, removeKey, STORAGE_KEYS, writeJSON } from '../lib/storage';
+import { api, ApiError } from '../lib/api';
 import { getStageAccess, type StageAccess } from '../lib/progress';
-import type { Application, ApplicationStatus, InterviewDetails, NewApplicationInput } from '../types';
+import { readJSON, removeKey, STORAGE_KEYS, writeJSON } from '../lib/storage';
+import type { Application, ApplicationStatus, InterviewDetails } from '../types';
 
-type Result = { ok: true } | { ok: false; error: string };
+export type Result = { ok: true } | { ok: false; error: string; fields?: Record<string, string> };
+
+const fail = (err: unknown): Result =>
+  err instanceof ApiError ? { ok: false, error: err.message, fields: err.fields } : { ok: false, error: 'Something went wrong. Please try again.' };
 
 interface PortalContextValue {
-  applications: Application[];
+  // Candidate
   activeApplication: Application | null;
+  candidateToken: string | null;
   access: StageAccess;
-  storageWarning: string | null;
-
-  submitApplication: (input: NewApplicationInput) => Application;
-  findApplication: (referenceId: string, contact: string) => Application | null;
-  setActiveApplication: (id: string | null) => void;
+  restoring: boolean;
+  submitApplication: (form: FormData) => Promise<Result & { application?: Application }>;
+  lookupApplication: (reference: string, contact: string) => Promise<Result>;
+  closeApplication: () => Promise<void>;
+  refreshApplication: () => Promise<void>;
+  unlockTraining: (code: string) => Promise<Result>;
+  setLesson: (lessonId: string, completed: boolean) => Promise<Result>;
+  unlockDocuments: (code: string) => Promise<Result>;
+  signDocument: (docId: string, name: string) => Promise<Result>;
+  fetchMyResume: () => Promise<Blob>;
 
   // Admin
-  isAdmin: boolean;
-  adminLogin: (code: string) => Result;
+  adminToken: string | null;
+  applications: Application[];
+  adminLoading: boolean;
+  adminError: string | null;
+  adminLogin: (password: string) => Promise<Result>;
   adminLogout: () => void;
-  setStatus: (id: string, status: ApplicationStatus, note?: string) => void;
-  approveInterview: (id: string, details: InterviewDetails) => void;
-  rejectInterview: (id: string, note?: string) => void;
-  updateInterview: (id: string, details: InterviewDetails) => void;
-  setJoiningDate: (id: string, date: string) => void;
-  deleteApplication: (id: string) => void;
-  loadDemoData: () => number;
-  resetAllData: () => void;
-
-  // Candidate onboarding
-  unlockTraining: (code: string) => Result;
-  toggleLesson: (lessonId: string) => void;
-  unlockDocuments: (code: string) => Result;
-  signDocument: (docId: string, signedName: string) => Result;
+  loadApplications: () => Promise<void>;
+  updateApplication: (
+    id: string,
+    patch: { status?: ApplicationStatus; note?: string; interview?: InterviewDetails | null; joiningDate?: string },
+  ) => Promise<Result>;
+  deleteApplication: (id: string) => Promise<Result>;
+  fetchResume: (id: string) => Promise<Blob>;
+  downloadCsv: () => Promise<Result>;
 }
 
 const PortalContext = createContext<PortalContextValue | null>(null);
 
-function codesMatch(input: string, expected: string) {
-  return input.trim().toUpperCase() === expected.trim().toUpperCase();
-}
-
 export function PortalProvider({ children }: { children: ReactNode }) {
-  const [applications, setApplications] = useState<Application[]>(() => loadApplications());
-  const [activeId, setActiveId] = useState<string | null>(() => readJSON<string | null>(STORAGE_KEYS.activeApplicationId, null));
-  const [isAdmin, setIsAdmin] = useState<boolean>(() => readJSON<boolean>(STORAGE_KEYS.adminSession, false));
-  const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const [candidateToken, setCandidateToken] = useState<string | null>(() => readJSON<string | null>(STORAGE_KEYS.candidateToken, null));
+  const [activeApplication, setActiveApplication] = useState<Application | null>(null);
+  const [restoring, setRestoring] = useState<boolean>(() => !!readJSON<string | null>(STORAGE_KEYS.candidateToken, null));
 
-  // Persist on change.
-  useEffect(() => {
-    const ok = saveApplications(applications);
-    setStorageWarning(ok ? null : 'Browser storage is full. Recent changes may not survive a refresh.');
-  }, [applications]);
-  useEffect(() => {
-    if (activeId) writeJSON(STORAGE_KEYS.activeApplicationId, activeId);
-    else removeKey(STORAGE_KEYS.activeApplicationId);
-  }, [activeId]);
-  useEffect(() => {
-    if (isAdmin) writeJSON(STORAGE_KEYS.adminSession, true);
-    else removeKey(STORAGE_KEYS.adminSession);
-  }, [isAdmin]);
+  const [adminToken, setAdminToken] = useState<string | null>(() => readJSON<string | null>(STORAGE_KEYS.adminToken, null));
+  const [applications, setApplications] = useState<Application[]>([]);
+  const [adminLoading, setAdminLoading] = useState(false);
+  const [adminError, setAdminError] = useState<string | null>(null);
 
-  // Keep multiple tabs of the same browser in sync (e.g. admin tab + candidate tab).
-  useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (!e.key?.startsWith('payandserve:')) return;
-      setApplications(loadApplications());
-      setActiveId(readJSON<string | null>(STORAGE_KEYS.activeApplicationId, null));
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+  const saveCandidate = useCallback((token: string | null, app: Application | null) => {
+    setCandidateToken(token);
+    setActiveApplication(app);
+    if (token) writeJSON(STORAGE_KEYS.candidateToken, token);
+    else removeKey(STORAGE_KEYS.candidateToken);
   }, []);
 
-  const activeApplication = useMemo(() => applications.find((a) => a.id === activeId) ?? null, [applications, activeId]);
+  const setAdmin = useCallback((token: string | null) => {
+    setAdminToken(token);
+    if (token) writeJSON(STORAGE_KEYS.adminToken, token);
+    else {
+      removeKey(STORAGE_KEYS.adminToken);
+      setApplications([]);
+    }
+  }, []);
+
+  // Restore the candidate's application from the server on load.
+  const refreshApplication = useCallback(async () => {
+    const token = readJSON<string | null>(STORAGE_KEYS.candidateToken, null);
+    if (!token) {
+      setRestoring(false);
+      return;
+    }
+    try {
+      const { application } = await api.me(token);
+      setActiveApplication(application);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) saveCandidate(null, null);
+    } finally {
+      setRestoring(false);
+    }
+  }, [saveCandidate]);
+
+  useEffect(() => {
+    refreshApplication();
+    // Pick up admin decisions made elsewhere when the candidate returns to the tab.
+    const onFocus = () => {
+      if (document.visibilityState === 'visible') refreshApplication();
+    };
+    document.addEventListener('visibilitychange', onFocus);
+    return () => document.removeEventListener('visibilitychange', onFocus);
+  }, [refreshApplication]);
+
   const access = useMemo(() => getStageAccess(activeApplication), [activeApplication]);
 
-  const patch = useCallback((id: string, fn: (a: Application) => Application) => {
-    setApplications((list) => list.map((a) => (a.id === id ? { ...fn(a), updatedAt: new Date().toISOString() } : a)));
-  }, []);
-
-  const withStatus = (a: Application, status: ApplicationStatus, note?: string): Application => {
-    if (a.status === status && !note) return a;
-    return { ...a, status, history: [...a.history, { status, at: new Date().toISOString(), note: note?.trim() || undefined }] };
-  };
-
-  const submitApplication = useCallback(
-    (input: NewApplicationInput) => {
-      const created = createApplication(input, new Set(applications.map((a) => a.id)));
-      setApplications((list) => [created, ...list]);
-      setActiveId(created.id);
-      return created;
+  /** Runs a candidate action that returns the updated application. */
+  const candidateAction = useCallback(
+    async (fn: (token: string) => Promise<{ application: Application }>): Promise<Result> => {
+      if (!candidateToken) return { ok: false, error: 'Please open your application first.' };
+      try {
+        const { application } = await fn(candidateToken);
+        setActiveApplication(application);
+        return { ok: true };
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) saveCandidate(null, null);
+        return fail(err);
+      }
     },
-    [applications],
+    [candidateToken, saveCandidate],
   );
 
+  const handleAdminError = useCallback(
+    (err: unknown): Result => {
+      if (err instanceof ApiError && err.status === 401) setAdmin(null);
+      return fail(err);
+    },
+    [setAdmin],
+  );
+
+  const loadApplications = useCallback(async () => {
+    if (!adminToken) return;
+    setAdminLoading(true);
+    setAdminError(null);
+    try {
+      const { applications } = await api.adminList(adminToken);
+      setApplications(applications);
+    } catch (err) {
+      const r = handleAdminError(err);
+      if (!r.ok) setAdminError(r.error);
+    } finally {
+      setAdminLoading(false);
+    }
+  }, [adminToken, handleAdminError]);
+
   const value: PortalContextValue = {
-    applications,
     activeApplication,
+    candidateToken,
     access,
-    storageWarning,
-    submitApplication,
-    findApplication: (referenceId, contact) => {
-      const ref = referenceId.trim().toUpperCase();
-      const c = contact.trim().toLowerCase();
-      return (
-        applications.find(
-          (a) => a.id.toUpperCase() === ref && (a.email.toLowerCase() === c || normaliseMobile(a.mobile) === normaliseMobile(c)),
-        ) ?? null
-      );
+    restoring,
+    submitApplication: async (form) => {
+      try {
+        const { application, token } = await api.submitApplication(form);
+        saveCandidate(token, application);
+        return { ok: true, application };
+      } catch (err) {
+        return fail(err);
+      }
     },
-    setActiveApplication: setActiveId,
-
-    isAdmin,
-    adminLogin: (code) => {
-      if (!codesMatch(code, ACCESS_CODES.admin)) return { ok: false, error: 'Incorrect admin passcode.' };
-      setIsAdmin(true);
-      return { ok: true };
+    lookupApplication: async (reference, contact) => {
+      try {
+        const { application, token } = await api.lookup(reference, contact);
+        saveCandidate(token, application);
+        return { ok: true };
+      } catch (err) {
+        return fail(err);
+      }
     },
-    adminLogout: () => setIsAdmin(false),
-    setStatus: (id, status, note) => patch(id, (a) => withStatus(a, status, note)),
-    approveInterview: (id, details) =>
-      patch(id, (a) => ({ ...withStatus(a, 'Interview Approved', `Interview scheduled: ${details.date} at ${details.time} (${details.mode}).`), interview: details })),
-    rejectInterview: (id, note) => patch(id, (a) => withStatus(a, 'Interview Rejected', note)),
-    updateInterview: (id, details) => patch(id, (a) => ({ ...a, interview: details })),
-    setJoiningDate: (id, date) => patch(id, (a) => ({ ...a, joiningDate: date })),
-    deleteApplication: (id) => {
-      setApplications((list) => list.filter((a) => a.id !== id));
-      if (activeId === id) setActiveId(null);
+    closeApplication: async () => {
+      if (candidateToken) api.logout(candidateToken).catch(() => {});
+      saveCandidate(null, null);
     },
-    loadDemoData: () => {
-      const ids = new Set(applications.map((a) => a.id));
-      const fresh = buildDemoApplications().filter((d) => !ids.has(d.id));
-      if (fresh.length) setApplications((list) => [...list, ...fresh.filter((d) => !list.some((a) => a.id === d.id))]);
-      return fresh.length;
-    },
-    resetAllData: () => {
-      setApplications([]);
-      setActiveId(null);
-      setIsAdmin(false);
+    refreshApplication,
+    unlockTraining: (code) => candidateAction((t) => api.unlockTraining(t, code)),
+    setLesson: (lessonId, completed) => candidateAction((t) => api.setLesson(t, lessonId, completed)),
+    unlockDocuments: (code) => candidateAction((t) => api.unlockDocuments(t, code)),
+    signDocument: (docId, name) => candidateAction((t) => api.signDocument(t, docId, name)),
+    fetchMyResume: () => {
+      if (!candidateToken) return Promise.reject(new ApiError('Not signed in.', 401));
+      return api.myResume(candidateToken);
     },
 
-    unlockTraining: (code) => {
-      if (!activeApplication || !access.interviewApproved) return { ok: false, error: 'Training is available only after interview approval.' };
-      if (!codesMatch(code, ACCESS_CODES.training)) return { ok: false, error: 'Incorrect training access code. Please check and try again.' };
-      patch(activeApplication.id, (a) => ({ ...a, training: { ...a.training, unlocked: true } }));
-      return { ok: true };
-    },
-    toggleLesson: (lessonId) => {
-      if (!activeApplication || !access.trainingUnlocked) return;
-      patch(activeApplication.id, (a) => {
-        const set = new Set(a.training.completedLessons);
-        if (set.has(lessonId)) set.delete(lessonId);
-        else set.add(lessonId);
-        const completedLessons = TRAINING_LESSONS.map((l) => l.id).filter((id) => set.has(id));
-        const done = completedLessons.length === TRAINING_LESSONS.length;
-        return {
-          ...a,
-          training: { ...a.training, completedLessons, completedAt: done ? a.training.completedAt ?? new Date().toISOString() : undefined },
-        };
-      });
-    },
-    unlockDocuments: (code) => {
-      if (!activeApplication || !access.trainingComplete) return { ok: false, error: 'Complete your training to access documents.' };
-      if (!codesMatch(code, ACCESS_CODES.documents)) return { ok: false, error: 'Incorrect document access code. Please check and try again.' };
-      patch(activeApplication.id, (a) => ({ ...a, documents: { ...a.documents, unlocked: true } }));
-      return { ok: true };
-    },
-    signDocument: (docId, signedName) => {
-      if (!activeApplication || !access.documentsUnlocked) return { ok: false, error: 'Documents are locked.' };
-      const name = signedName.trim().replace(/\s+/g, ' ');
-      if (name.toLowerCase() !== activeApplication.fullName.trim().replace(/\s+/g, ' ').toLowerCase()) {
-        return { ok: false, error: `Signature must match your full legal name as submitted: "${activeApplication.fullName}".` };
+    adminToken,
+    applications,
+    adminLoading,
+    adminError,
+    adminLogin: async (password) => {
+      try {
+        const { token } = await api.adminLogin(password);
+        setAdmin(token);
+        return { ok: true };
+      } catch (err) {
+        return fail(err);
       }
-      if (docId === JOINING_LETTER_ID) {
-        const others = getOrderedDocuments().filter((d) => d.id !== JOINING_LETTER_ID);
-        if (others.some((d) => !activeApplication.documents.signatures[d.id])) {
-          return { ok: false, error: 'Sign all other documents before the Joining Letter.' };
-        }
+    },
+    adminLogout: () => setAdmin(null),
+    loadApplications,
+    updateApplication: async (id, patch) => {
+      if (!adminToken) return { ok: false, error: 'Please sign in again.' };
+      try {
+        const { application } = await api.adminUpdate(adminToken, id, patch);
+        setApplications((list) => list.map((a) => (a.id === id ? application : a)));
+        return { ok: true };
+      } catch (err) {
+        return handleAdminError(err);
       }
-      patch(activeApplication.id, (a) => ({
-        ...a,
-        documents: { ...a.documents, signatures: { ...a.documents.signatures, [docId]: { signedName: name, signedAt: new Date().toISOString() } } },
-      }));
-      return { ok: true };
+    },
+    deleteApplication: async (id) => {
+      if (!adminToken) return { ok: false, error: 'Please sign in again.' };
+      try {
+        await api.adminDelete(adminToken, id);
+        setApplications((list) => list.filter((a) => a.id !== id));
+        return { ok: true };
+      } catch (err) {
+        return handleAdminError(err);
+      }
+    },
+    fetchResume: (id) => {
+      if (!adminToken) return Promise.reject(new ApiError('Please sign in again.', 401));
+      return api.adminResume(adminToken, id);
+    },
+    downloadCsv: async () => {
+      if (!adminToken) return { ok: false, error: 'Please sign in again.' };
+      try {
+        const blob = await api.adminCsv(adminToken);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `payandserve-applications-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return { ok: true };
+      } catch (err) {
+        return handleAdminError(err);
+      }
     },
   };
 

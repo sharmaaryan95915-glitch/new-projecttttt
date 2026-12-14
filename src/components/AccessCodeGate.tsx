@@ -2,13 +2,15 @@ import { useState, type FormEvent } from 'react';
 import { Button } from './ui/Button';
 import { Icon } from './ui/Icon';
 import { TextField } from './ui/Field';
+import { BorderBeam } from './magicui/border-beam';
+import { Particles } from './magicui/particles';
 
 interface Props {
   title: string;
   description: string;
   fieldLabel: string;
   buttonLabel: string;
-  onSubmit: (code: string) => { ok: true } | { ok: false; error: string };
+  onSubmit: (code: string) => Promise<{ ok: true } | { ok: false; error: string }>;
   candidateName?: string;
 }
 
@@ -17,19 +19,24 @@ export function AccessCodeGate({ title, description, fieldLabel, buttonLabel, on
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | undefined>();
   const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     if (!code.trim()) {
       setError('Please enter your access code.');
       return;
     }
-    const res = onSubmit(code);
+    setBusy(true);
+    const res = await onSubmit(code);
+    setBusy(false);
     if (!res.ok) setError(res.error);
   };
 
   return (
-    <div className="mx-auto grid max-w-4xl overflow-hidden rounded-3xl border border-navy-100 bg-white md:grid-cols-[1fr_1.15fr]">
+    <div className="relative mx-auto grid max-w-4xl overflow-hidden rounded-3xl border border-navy-100 bg-white shadow-[0_30px_80px_-40px_rgba(10,26,58,0.35)] md:grid-cols-[1fr_1.15fr]">
+      <BorderBeam size={160} duration={9} colorFrom="#2EC6EE" colorTo="#2F6EF6" borderWidth={1.5} />
       <div className="relative flex flex-col justify-between overflow-hidden bg-navy-950 p-8 text-white">
         <div
           className="absolute inset-0 opacity-30"
@@ -39,6 +46,7 @@ export function AccessCodeGate({ title, description, fieldLabel, buttonLabel, on
           }}
           aria-hidden="true"
         />
+        <Particles className="absolute inset-0" quantity={40} color="#7fdcf6" />
         <div className="relative">
           <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/10 text-brand-cyan">
             <Icon name="lock" size={22} />
@@ -70,15 +78,15 @@ export function AccessCodeGate({ title, description, fieldLabel, buttonLabel, on
             className="font-mono tracking-wider"
           />
           <label className="mt-3 inline-flex cursor-pointer items-center gap-2 text-sm text-navy-500">
-            <input type="checkbox" className="h-4 w-4 rounded border-navy-300 text-brand-blue focus:ring-brand-blue" checked={show} onChange={(e) => setShow(e.target.checked)} />
+            <input type="checkbox" className="h-4 w-4 rounded-sm border-navy-300 text-brand-blue focus:ring-brand-blue" checked={show} onChange={(e) => setShow(e.target.checked)} />
             Show code
           </label>
         </div>
-        <Button type="submit" size="lg" icon="unlock" className="mt-7 w-full">
-          {buttonLabel}
+        <Button type="submit" size="lg" icon="unlock" className="mt-7 w-full" disabled={busy}>
+          {busy ? 'Verifying…' : buttonLabel}
         </Button>
         <p className="mt-5 text-xs leading-relaxed text-navy-400">
-          The access code is shared by the Pay&Serve hiring team. In this prototype the code is checked inside your browser and is not a secure control.
+          The access code is shared by the Pay&Serve hiring team and is verified securely on our server.
         </p>
       </form>
     </div>
