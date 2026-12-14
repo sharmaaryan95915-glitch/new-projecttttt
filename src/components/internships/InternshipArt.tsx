@@ -176,7 +176,7 @@ export function CertificateCard({ className = '' }: { className?: string }) {
       <div aria-hidden="true" className="pointer-events-none absolute inset-2 rounded-xl border-2 border-double border-[#c9a94b]/70" />
       <div className="relative">
         <div className="flex items-center justify-center gap-2">
-          <img src="./logo.png" alt="" className="h-6 w-6" />
+          <img src="/logo.png" alt="" className="h-6 w-6" />
           <span className="font-display text-sm font-extrabold" style={{ fontStretch: '125%' }}>Pay<span className="text-brand-blue">&amp;</span>Serve</span>
         </div>
         <p className="mt-3 text-[10px] font-semibold uppercase tracking-[0.3em] text-[#9b7d2c]">Certificate of</p>

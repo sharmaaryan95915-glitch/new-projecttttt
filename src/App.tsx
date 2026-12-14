@@ -1,6 +1,6 @@
 import { Footer } from './components/layout/Footer';
 import { Header } from './components/layout/Header';
-import { useRoute } from './lib/router';
+import { useRoute, useSeo } from './lib/router';
 import AdminPage from './pages/AdminPage';
 import ApplicationPage from './pages/ApplicationPage';
 import DocumentsPage from './pages/DocumentsPage';
@@ -12,6 +12,7 @@ import TrainingPage from './pages/TrainingPage';
 
 export default function App() {
   const route = useRoute();
+  useSeo(route);
 
   return (
     <div className="flex min-h-screen flex-col">

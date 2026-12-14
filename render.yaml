@@ -27,6 +27,11 @@ services:
         generateValue: true
       - key: ADMIN_PASSWORD
         sync: false
+      # Encrypts candidates' personal data and resumes. Set once and never change or lose it.
+      - key: DATA_ENCRYPTION_KEY
+        sync: false
+      - key: APPLICATIONS_PER_CONTACT
+        value: "2"
       - key: TRAINING_ACCESS_CODE
         value: TRAIN-2026
       - key: DOCUMENTS_ACCESS_CODE

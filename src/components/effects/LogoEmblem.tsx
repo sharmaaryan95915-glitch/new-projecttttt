@@ -32,7 +32,7 @@ export function LogoEmblem({ size = 120, className = '' }: { size?: number; clas
           className="emblem-tile relative grid place-items-center overflow-hidden rounded-[28%]"
           style={{ width: size, height: size }}
         >
-          <img src="./logo.png" alt="Pay&Serve" className="relative z-10 h-[68%] w-[68%] object-contain drop-shadow-[0_6px_16px_rgba(46,198,238,0.45)]" style={{ transform: 'translateZ(30px)' }} />
+          <img src="/logo.png" alt="Pay&Serve" className="relative z-10 h-[68%] w-[68%] object-contain drop-shadow-[0_6px_16px_rgba(46,198,238,0.45)]" style={{ transform: 'translateZ(30px)' }} />
           <span aria-hidden="true" className="emblem-shine" />
         </div>
       </motion.div>

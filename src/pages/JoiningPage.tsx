@@ -73,7 +73,7 @@ export default function JoiningPage() {
           aria-hidden="true"
         />
         <div className="relative mx-auto max-w-page px-5 py-20 text-center lg:px-8 lg:py-28">
-          <img src="./logo.png" alt="" className="mx-auto h-16 w-16" />
+          <img src="/logo.png" alt="" className="mx-auto h-16 w-16" />
           <p className="mt-8 text-xs font-semibold uppercase tracking-[0.2em] text-brand-cyan">Onboarding complete</p>
           <h1 className="mx-auto mt-4 max-w-4xl font-display font-wide text-4xl font-black uppercase leading-[0.95] tracking-tight sm:text-6xl lg:text-[76px]">
             Congratulations!

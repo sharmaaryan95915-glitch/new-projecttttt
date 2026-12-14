@@ -21,7 +21,8 @@ function toEmbedUrl(url: string): string | null {
 
 /** Renders a lesson's video (file, direct URL or YouTube/Vimeo embed), or an empty placeholder slot. */
 export function LessonVideo({ lesson }: { lesson: TrainingLesson }) {
-  const src = lesson.videoFile || lesson.videoUrl;
+  const file = lesson.videoFile && !/^(https?:)?\//.test(lesson.videoFile) ? `/${lesson.videoFile.replace(/^\.\//, '')}` : lesson.videoFile;
+  const src = file || lesson.videoUrl;
   if (!src) {
     return (
       <div className="relative grid aspect-video place-items-center overflow-hidden rounded-xl bg-ink-deep text-center">

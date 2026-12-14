@@ -1,0 +1,78 @@
+{
+  "siteUrl": "https://payandserve-portal.onrender.com",
+  "siteName": "Pay&Serve Careers",
+  "brand": "Pay&Serve",
+  "legalName": "Prabhay Servico Infotech Solutions Private Limited",
+  "slogan": "A Unique Service Platform",
+  "alternateNames": ["Pay and Serve", "PayandServe", "Pay & Serve", "Payandserve Careers", "Pay&Serve Jobs", "Prabhay Servico Infotech Solutions"],
+  "keywords": [
+    "Pay&Serve", "Pay and Serve", "Payandserve", "payandserve jobs", "pay and serve jobs", "payandserve careers", "pay and serve careers",
+    "payandserve interview", "pay and serve interview", "payandserve job interview", "payandserve hiring", "pay and serve hiring",
+    "payandserve recruitment", "pay and serve recruitment", "payandserve vacancy", "payandserve vacancies", "payandserve job openings",
+    "payandserve apply online", "apply for payandserve job", "payandserve job application", "payandserve application status",
+    "track payandserve application", "payandserve onboarding", "payandserve employee onboarding", "payandserve joining",
+    "payandserve joining letter", "payandserve offer letter", "payandserve training", "payandserve internship", "pay and serve internship",
+    "payandserve internships", "payandserve internship certificate", "payandserve intern", "payandserve work from office",
+    "payandserve office", "payandserve team", "payandserve company", "payandserve salary", "payandserve fresher jobs",
+    "Prabhay Servico Infotech Solutions", "Prabhay Servico Infotech Solutions Private Limited", "Prabhay Servico jobs",
+    "Prabhay Servico careers", "Prabhay Servico internship", "Prabhay Servico Infotech jobs",
+    "A Unique Service Platform", "service platform jobs", "jobs for freshers", "fresher jobs India", "jobs in India",
+    "private company jobs", "office jobs", "corporate jobs", "work from office jobs", "full time jobs", "career opportunities",
+    "job openings", "job vacancy", "walk-in interview", "schedule interview online", "book interview slot", "online job application",
+    "operations jobs", "operations executive jobs", "marketing jobs", "digital marketing jobs", "digital branding jobs",
+    "telecaller jobs", "calling executive jobs", "customer support jobs", "customer care jobs", "BPO jobs", "HR jobs",
+    "human resources jobs", "HR executive jobs", "recruitment jobs",
+    "internship", "internships", "internship with certificate", "internship certificate", "corporate internship",
+    "office internship", "real world internship", "internship for students", "internship for freshers", "summer internship",
+    "1 month internship", "2 month internship", "3 month internship", "6 month internship", "marketing internship",
+    "digital marketing internship", "HR internship", "operations internship", "telecalling internship", "paid internship India",
+    "internship in India", "internship with experience letter", "corporate office experience"
+  ],
+  "pages": [
+    {
+      "route": "home",
+      "path": "/",
+      "title": "Pay&Serve Careers — Jobs, Internships & Interviews | Prabhay Servico Infotech Solutions",
+      "description": "Official careers portal of Pay&Serve (Prabhay Servico Infotech Solutions Pvt. Ltd.). Apply for Pay&Serve jobs and internships, schedule your interview online, track your application and complete onboarding.",
+      "h1": "Pay&Serve Careers — jobs, internships and interviews",
+      "body": [
+        "Pay&Serve — A Unique Service Platform — is hiring. This is the official recruitment and onboarding portal of Prabhay Servico Infotech Solutions Private Limited.",
+        "Apply for a job or an internship, book your Pay&Serve interview slot online, track your application status, finish training and sign your joining documents — all in one place.",
+        "Open departments: Operations Team, Marketing & Digital Branding, Telecaller / Calling Executive and Human Resources (HR)."
+      ]
+    },
+    {
+      "route": "internships",
+      "path": "/internships/",
+      "title": "Pay&Serve Internships with Certificate — Real Corporate Office Experience",
+      "description": "Want an internship? Join Pay&Serve for 1, 2, 3 or 6 months. Get real-world corporate office experience, mentorship, live projects and a certificate of completion. Apply online today.",
+      "h1": "Pay&Serve internships — real corporate office experience with a certificate",
+      "body": [
+        "Work with the Pay&Serve team on live projects, learn from mentors and earn a certificate of internship completion.",
+        "Internship tracks: Operations, Marketing & Digital Branding, Telecalling and Human Resources (HR). Durations: 1 month, 2 months, 3 months and 6 months.",
+        "Strong interns may be considered for full-time roles at Pay&Serve."
+      ]
+    },
+    {
+      "route": "schedule",
+      "path": "/apply/",
+      "title": "Apply for Pay&Serve Jobs — Schedule Your Interview Online",
+      "description": "Apply for a job or internship at Pay&Serve and book your interview slot online. Choose your department, preferred date and time, upload your resume and get your application reference ID instantly.",
+      "h1": "Apply for a Pay&Serve job or internship and schedule your interview",
+      "body": [
+        "Fill in your details, choose Job or Internship, pick your department and preferred interview slot, and upload your resume (PDF or DOCX).",
+        "You get an application reference ID straight away and can track your Pay&Serve interview status online."
+      ]
+    },
+    {
+      "route": "application",
+      "path": "/track-application/",
+      "title": "Track Your Pay&Serve Application & Interview Status",
+      "description": "Check your Pay&Serve job or internship application status with your reference ID and email or mobile number. See interview details, training, documents and joining progress.",
+      "h1": "Track your Pay&Serve application and interview status",
+      "body": [
+        "Enter your application reference ID and the email address or mobile number you applied with to see your status, interview details and next steps."
+      ]
+    }
+  ]
+}

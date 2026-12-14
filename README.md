@@ -17,7 +17,7 @@ You need Node 20+ and a PostgreSQL database.
 ```bash
 npm install
 npm run build
-DATABASE_URL=postgres://user:pass@localhost:5432/payandserve ADMIN_PASSWORD=choose-a-password SESSION_SECRET=long-random-string npm start
+DATABASE_URL=postgres://user:pass@localhost:5432/payandserve ADMIN_PASSWORD=choose-a-password SESSION_SECRET=long-random-string DATA_ENCRYPTION_KEY=another-long-random-string npm start
 # → http://localhost:3000
 ```
 
@@ -32,6 +32,8 @@ Tables are created automatically on first start (`server/db.js`).
 | `DATABASE_URL` | yes | PostgreSQL connection string |
 | `ADMIN_PASSWORD` | yes | Password for the Recruitment Admin console |
 | `SESSION_SECRET` | yes | Long random string used to sign admin sessions |
+| `DATA_ENCRYPTION_KEY` | yes | Long random string that encrypts candidates' personal data and resumes (AES-256-GCM). **Back it up and never change it** — data encrypted with a lost key cannot be read |
+| `APPLICATIONS_PER_CONTACT` | no | Most applications allowed per mobile number and per email address (default `2`) |
 | `TRAINING_ACCESS_CODE` | no | Training access code (default `TRAIN-2026`) |
 | `DOCUMENTS_ACCESS_CODE` | no | Document access code (default `DOCS-2026`) |
 | `PUBLIC_URL` | no | Public site URL, used for the link in email alerts |
@@ -42,11 +44,23 @@ Tables are created automatically on first start (`server/db.js`).
 
 All codes and the admin password are checked on the server, never in the browser.
 
+## Security
+
+- **Encryption at rest:** name, mobile, email, city, state, notes, resume file name and resume file are stored encrypted (AES-256-GCM, `DATA_ENCRYPTION_KEY`). Mobile and email are matched through keyed hashes (HMAC-SHA256), so they are never stored in plain text. Older rows are encrypted automatically on the next start.
+- **Spam limit:** at most `APPLICATIONS_PER_CONTACT` (default 2) applications per mobile number and per email address. `+91`/leading-zero numbers, `+tags` and Gmail dots count as the same contact. Deleting an application in Admin frees its slot.
+- **Rate limits:** admin sign-in locks an IP for 15 minutes after 5 wrong passwords (all sign-ins lock after 50 failures from any IPs), failed attempts are slowed and logged; admin API 300 requests / 5 min per IP; all API 240 requests / min per IP; applications 20 / hour per IP; access codes 15 tries / 15 min.
+
+## SEO
+
+`shared/seo.json` holds page titles, descriptions, keywords and the site URL. The build (`seo-plugin.mjs`) generates real, crawlable pages at `/`, `/internships/`, `/apply/` and `/track-application/` with Open Graph and schema.org data, plus `sitemap.xml` and `robots.txt`. Optional build variables: `SITE_URL` (custom domain), `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`.
+
+To get indexed: add the site in [Google Search Console](https://search.google.com/search-console) (and Bing Webmaster Tools), verify it with the meta-tag value via `GOOGLE_SITE_VERIFICATION` on the static site, then submit `sitemap.xml`.
+
 ## Deploy on Render
 
 1. Create a **PostgreSQL** database.
 2. Create a **Web Service** from this repository: build `npm ci && npm run build`, start `npm start`.
-3. Set `DATABASE_URL` (the database's internal URL), `ADMIN_PASSWORD`, `SESSION_SECRET` and, optionally, the other variables above.
+3. Set `DATABASE_URL` (the database's internal URL), `ADMIN_PASSWORD`, `SESSION_SECRET`, `DATA_ENCRYPTION_KEY` and, optionally, the other variables above.
 
 The web service serves both the API and the website.
 

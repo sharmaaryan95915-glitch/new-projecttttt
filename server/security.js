@@ -67,6 +67,41 @@ setInterval(() => {
   for (const [k, b] of buckets) if (b.reset < now) buckets.delete(k);
 }, 60_000).unref();
 
+/**
+ * Brute-force guard for the admin sign-in: counts only FAILED attempts.
+ * One IP is locked after `max` failures; all sign-ins are locked after
+ * `globalMax` failures from any IPs (stops attacks spread over many IPs).
+ */
+export function createLoginGuard({ windowMs, max, globalMax }) {
+  const fails = new Map();
+  let all = { count: 0, reset: 0 };
+  setInterval(() => {
+    const now = Date.now();
+    for (const [k, b] of fails) if (b.reset < now) fails.delete(k);
+  }, 60_000).unref();
+  return {
+    /** Seconds until this IP may try again (0 = allowed). */
+    blockedFor(ip) {
+      const now = Date.now();
+      const b = fails.get(ip);
+      if (b && b.reset >= now && b.count >= max) return Math.ceil((b.reset - now) / 1000);
+      if (all.reset >= now && all.count >= globalMax) return Math.ceil((all.reset - now) / 1000);
+      return 0;
+    },
+    fail(ip) {
+      const now = Date.now();
+      let b = fails.get(ip);
+      if (!b || b.reset < now) fails.set(ip, (b = { count: 0, reset: now + windowMs }));
+      b.count += 1;
+      if (all.reset < now) all = { count: 0, reset: now + windowMs };
+      all.count += 1;
+    },
+    success(ip) {
+      fails.delete(ip);
+    },
+  };
+}
+
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export function generateReferenceId(date = new Date()) {
   const yy = String(date.getFullYear()).slice(-2);

@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { blindIndex, canonicalEmail, decryptBytes, decryptText, encryptBytes, encryptText, isEncryptedBytes } from './crypto.js';
 
 const { Pool } = pg;
 
@@ -63,8 +64,47 @@ export async function migrate() {
     ALTER TABLE applications ADD COLUMN IF NOT EXISTS program TEXT NOT NULL DEFAULT 'Job';
     ALTER TABLE applications ADD COLUMN IF NOT EXISTS internship_duration TEXT NOT NULL DEFAULT '';
     ALTER TABLE applications ADD COLUMN IF NOT EXISTS approvals JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+    -- v3: personal data encrypted at rest; keyed hashes to match mobile / email without plain text
+    ALTER TABLE applications ADD COLUMN IF NOT EXISTS mobile_hash TEXT;
+    ALTER TABLE applications ADD COLUMN IF NOT EXISTS email_hash TEXT;
+    CREATE INDEX IF NOT EXISTS applications_mobile_hash_idx ON applications (mobile_hash);
+    CREATE INDEX IF NOT EXISTS applications_email_hash_idx ON applications (email_hash);
+    DROP INDEX IF EXISTS applications_email_idx;
   `);
+  await encryptLegacyRows();
 }
+
+/** Personal fields stored encrypted. */
+export const ENCRYPTED_FIELDS = ['full_name', 'mobile', 'email', 'city', 'state', 'additional_info'];
+
+export const contactHashes = (mobile, email) => ({
+  mobileHash: blindIndex('mobile', mobile),
+  emailHash: blindIndex('email', canonicalEmail(email)),
+});
+
+/** Encrypt rows saved before encryption existed (runs once per row, on boot). */
+async function encryptLegacyRows() {
+  const { rows } = await query(`SELECT id, ${ENCRYPTED_FIELDS.join(', ')} FROM applications WHERE mobile_hash IS NULL OR email_hash IS NULL OR mobile NOT LIKE 'enc1:%'`);
+  for (const row of rows) {
+    const plain = Object.fromEntries(ENCRYPTED_FIELDS.map((f) => [f, decryptText(row[f])]));
+    const { mobileHash, emailHash } = contactHashes(plain.mobile, plain.email);
+    await query(
+      `UPDATE applications SET ${ENCRYPTED_FIELDS.map((f, i) => `${f} = $${i + 2}`).join(', ')}, mobile_hash = $${ENCRYPTED_FIELDS.length + 2}, email_hash = $${ENCRYPTED_FIELDS.length + 3} WHERE id = $1`,
+      [row.id, ...ENCRYPTED_FIELDS.map((f) => encryptText(plain[f])), mobileHash, emailHash],
+    );
+  }
+  const { rows: files } = await query('SELECT application_id, file_name, data FROM resumes');
+  let n = 0;
+  for (const f of files) {
+    if (isEncryptedBytes(f.data) && f.file_name.startsWith('enc1:')) continue;
+    await query('UPDATE resumes SET file_name = $2, data = $3 WHERE application_id = $1', [f.application_id, encryptText(decryptText(f.file_name)), encryptBytes(f.data)]);
+    n++;
+  }
+  if (rows.length || n) console.log(`Encrypted ${rows.length} existing application(s) and ${n} resume(s).`);
+}
+
+export { decryptBytes, encryptBytes, encryptText };
 
 const toISODate = (d) => {
   if (!d) return '';
@@ -80,18 +120,18 @@ const toISODate = (d) => {
 export function toApplication(row) {
   return {
     id: row.id,
-    fullName: row.full_name,
-    mobile: row.mobile,
-    email: row.email,
-    city: row.city,
-    state: row.state,
+    fullName: decryptText(row.full_name),
+    mobile: decryptText(row.mobile),
+    email: decryptText(row.email),
+    city: decryptText(row.city),
+    state: decryptText(row.state),
     preferredDate: toISODate(row.preferred_date),
     preferredTime: row.preferred_time,
     department: row.department,
     program: row.program ?? 'Job',
     internshipDuration: row.internship_duration ?? '',
     approvals: { documents: row.approvals?.documents ?? null, joining: row.approvals?.joining ?? null },
-    additionalInfo: row.additional_info,
+    additionalInfo: decryptText(row.additional_info),
     status: row.status,
     history: row.history ?? [],
     interview: row.interview ?? null,
@@ -101,7 +141,7 @@ export function toApplication(row) {
     submittedAt: new Date(row.submitted_at).toISOString(),
     updatedAt: new Date(row.updated_at).toISOString(),
     resume: row.resume_name
-      ? { name: row.resume_name, size: row.resume_size, type: row.resume_mime }
+      ? { name: decryptText(row.resume_name), size: row.resume_size, type: row.resume_mime }
       : null,
   };
 }

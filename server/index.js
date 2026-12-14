@@ -3,12 +3,14 @@ import multer from 'multer';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
-import { APP_SELECT, getApplication, migrate, pool, query, toApplication } from './db.js';
+import { APP_SELECT, contactHashes, decryptBytes, encryptBytes, encryptText, getApplication, migrate, pool, query, toApplication } from './db.js';
+import { decryptText } from './crypto.js';
 import { notifyNewApplication } from './notify.js';
 import { checkResume, DOCUMENT_IDS, LESSON_IDS, normaliseMobile, onboarding, stageAccess, validateApplication } from './rules.js';
 import {
   bearer,
   createAdminToken,
+  createLoginGuard,
   generateReferenceId,
   randomToken,
   rateLimit,
@@ -23,6 +25,7 @@ const TRAINING_CODE = process.env.TRAINING_ACCESS_CODE || 'TRAIN-2026';
 const DOCUMENTS_CODE = process.env.DOCUMENTS_ACCESS_CODE || 'DOCS-2026';
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
 const PUBLIC_URL = process.env.PUBLIC_URL || '';
+const MAX_PER_CONTACT = Math.max(1, Number(process.env.APPLICATIONS_PER_CONTACT) || 2);
 
 if (!ADMIN_PASSWORD) console.warn('ADMIN_PASSWORD is not set — the Recruitment Admin console is disabled until it is.');
 
@@ -35,6 +38,9 @@ app.use((req, res, next) => {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'X-Frame-Options': 'SAMEORIGIN',
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+    'Cross-Origin-Opener-Policy': 'same-origin',
   });
   next();
 });
@@ -57,6 +63,10 @@ app.use('/api', (req, res, next) => {
 });
 
 app.use('/api', express.json({ limit: '100kb' }));
+
+// Overall API limit per IP, plus a tighter one for the admin console.
+app.use('/api', rateLimit({ key: 'api', windowMs: 60_000, max: 240 }));
+app.use('/api/admin', rateLimit({ key: 'admin-api', windowMs: 5 * 60_000, max: 300 }));
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 20 } });
 
@@ -99,9 +109,27 @@ app.post(
     }
     if (req.body.consent !== 'true') return res.status(400).json({ error: 'Please confirm the declaration.', fields: { consent: 'Please confirm the declaration to continue.' } });
 
+    const { mobileHash, emailHash } = contactHashes(value.mobile, value.email);
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      // Serialise submissions for the same mobile / email so the limit can't be raced.
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [mobileHash]);
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [emailHash]);
+      const { rows: [used] } = await client.query(
+        'SELECT count(*) FILTER (WHERE mobile_hash = $1)::int AS mobile, count(*) FILTER (WHERE email_hash = $2)::int AS email FROM applications',
+        [mobileHash, emailHash],
+      );
+      if (used.mobile >= MAX_PER_CONTACT || used.email >= MAX_PER_CONTACT) {
+        await client.query('ROLLBACK');
+        const fields = {};
+        if (used.mobile >= MAX_PER_CONTACT) fields.mobile = `This mobile number has already been used for ${MAX_PER_CONTACT} applications.`;
+        if (used.email >= MAX_PER_CONTACT) fields.email = `This email address has already been used for ${MAX_PER_CONTACT} applications.`;
+        return res.status(409).json({
+          error: `Only ${MAX_PER_CONTACT} applications are allowed per mobile number and per email address. Use "My Application" to track an existing application.`,
+          fields,
+        });
+      }
       let id = generateReferenceId();
       for (let i = 0; i < 5; i++) {
         const { rowCount } = await client.query('SELECT 1 FROM applications WHERE id = $1', [id]);
@@ -110,19 +138,35 @@ app.post(
       }
       const history = [historyEntry('Application Received', 'Application submitted from the candidate portal.')];
       await client.query(
-        `INSERT INTO applications (id, full_name, mobile, email, city, state, preferred_date, preferred_time, department, additional_info, history, program, internship_duration)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
-        [id, value.fullName, value.mobile, value.email, value.city, value.state, value.preferredDate, value.preferredTime, value.department, value.additionalInfo, JSON.stringify(history), value.program, value.internshipDuration],
+        `INSERT INTO applications (id, full_name, mobile, email, city, state, preferred_date, preferred_time, department, additional_info, history, program, internship_duration, mobile_hash, email_hash)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+        [
+          id,
+          encryptText(value.fullName),
+          encryptText(value.mobile),
+          encryptText(value.email),
+          encryptText(value.city),
+          encryptText(value.state),
+          value.preferredDate,
+          value.preferredTime,
+          value.department,
+          encryptText(value.additionalInfo),
+          JSON.stringify(history),
+          value.program,
+          value.internshipDuration,
+          mobileHash,
+          emailHash,
+        ],
       );
       const isPdf = req.file.originalname.toLowerCase().endsWith('.pdf');
       await client.query(
         'INSERT INTO resumes (application_id, file_name, mime_type, size_bytes, data) VALUES ($1,$2,$3,$4,$5)',
         [
           id,
-          path.basename(req.file.originalname).slice(0, 200),
+          encryptText(path.basename(req.file.originalname).slice(0, 200)),
           isPdf ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
           req.file.size,
-          req.file.buffer,
+          encryptBytes(req.file.buffer),
         ],
       );
       const token = await issueCandidateToken(id, client);
@@ -146,7 +190,8 @@ app.post(
     const ref = String(req.body?.reference ?? '').trim().toUpperCase();
     const contact = String(req.body?.contact ?? '').trim().toLowerCase();
     if (!ref || !contact) return res.status(400).json({ error: 'Enter your reference ID and email or mobile number.' });
-    const { rows } = await query(`${APP_SELECT} WHERE a.id = $1 AND (lower(a.email) = $2 OR a.mobile = $3)`, [ref, contact, normaliseMobile(contact)]);
+    const { mobileHash, emailHash } = contactHashes(normaliseMobile(contact), contact);
+    const { rows } = await query(`${APP_SELECT} WHERE a.id = $1 AND (a.email_hash = $2 OR a.mobile_hash = $3)`, [ref, emailHash, mobileHash]);
     if (!rows[0]) return res.status(404).json({ error: 'No application matches these details. Check your reference ID and contact details.' });
     const token = await issueCandidateToken(rows[0].id);
     res.json({ application: toApplication(rows[0]), token });
@@ -234,11 +279,26 @@ app.post('/api/me/documents/:docId/sign', candidate, h(async (req, res) => {
 
 // ---------- Admin ----------
 
-app.post('/api/admin/login', rateLimit({ key: 'admin-login', windowMs: 15 * 60_000, max: 10 }), (req, res) => {
+const loginGuard = createLoginGuard({ windowMs: 15 * 60_000, max: 5, globalMax: 50 });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+app.post('/api/admin/login', rateLimit({ key: 'admin-login', windowMs: 15 * 60_000, max: 20 }), h(async (req, res) => {
   if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'Admin access is not configured on the server (ADMIN_PASSWORD).' });
-  if (!safeEqual(String(req.body?.password ?? ''), ADMIN_PASSWORD)) return res.status(401).json({ error: 'Incorrect admin password.' });
+  const wait = loginGuard.blockedFor(req.ip);
+  if (wait) {
+    res.set('Retry-After', String(wait));
+    return res.status(429).json({ error: `Too many failed sign-in attempts. Admin sign-in is locked — try again in ${Math.ceil(wait / 60)} minute(s).` });
+  }
+  if (!safeEqual(String(req.body?.password ?? ''), ADMIN_PASSWORD)) {
+    loginGuard.fail(req.ip);
+    console.warn(`Failed admin sign-in from ${req.ip}`);
+    await sleep(800); // slow down guessing
+    return res.status(401).json({ error: 'Incorrect admin password.' });
+  }
+  loginGuard.success(req.ip);
+  console.log(`Admin signed in from ${req.ip}`);
   res.json({ token: createAdminToken() });
-});
+}));
 
 const admin = (req, res, next) => {
   if (!verifyAdminToken(bearer(req))) return res.status(401).json({ error: 'Your admin session has expired. Please sign in again.' });
@@ -331,10 +391,10 @@ async function sendResume(id, res) {
   if (!rows[0]) return res.status(404).json({ error: 'Resume not found.' });
   res.set({
     'Content-Type': rows[0].mime_type,
-    'Content-Disposition': `inline; filename="${rows[0].file_name.replace(/["\\\r\n]/g, '_')}"`,
+    'Content-Disposition': `inline; filename="${decryptText(rows[0].file_name).replace(/["\\\r\n]/g, '_')}"`,
     'Cache-Control': 'private, no-store',
   });
-  res.send(rows[0].data);
+  res.send(decryptBytes(rows[0].data));
 }
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
@@ -342,7 +402,7 @@ app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
 // ---------- Frontend ----------
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 if (existsSync(dist)) {
-  app.use(express.static(dist, { index: false, maxAge: '1h', setHeaders: (res, file) => {
+  app.use(express.static(dist, { maxAge: '1h', setHeaders: (res, file) => {
     if (file.includes(`${path.sep}assets${path.sep}`)) res.set('Cache-Control', 'public, max-age=31536000, immutable');
   } }));
   app.get(/.*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')));

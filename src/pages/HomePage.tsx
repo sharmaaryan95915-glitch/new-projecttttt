@@ -339,7 +339,7 @@ export default function HomePage() {
         <div className="relative mx-auto flex max-w-page flex-col items-center px-5 pb-20 pt-2 text-center lg:px-8 lg:pb-24">
           <SpotlightCone>
             <div className="emblem-tile grid h-20 w-20 place-items-center rounded-[26%]">
-              <img src="./logo.png" alt="" className="h-12 w-12 object-contain" />
+              <img src="/logo.png" alt="" className="h-12 w-12 object-contain" />
             </div>
           </SpotlightCone>
           <BlurFade inView>

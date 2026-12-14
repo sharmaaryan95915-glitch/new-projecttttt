@@ -406,7 +406,7 @@ export default function SchedulePage() {
                 </ol>
               </Card>
               <Notice tone="neutral" title="Your data is secure">
-                Your application and resume are sent directly to the Pay&Serve hiring team and stored securely.
+                Your personal details and resume are encrypted and stored securely with the Pay&Serve hiring team. Each mobile number and email address can be used for at most 2 applications.
               </Notice>
             </aside>
           </div>
