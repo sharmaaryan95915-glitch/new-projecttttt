@@ -1,13 +1,12 @@
-# Pay&Serve — Recruitment & Employee Onboarding Portal
+# Pay&Serve — Recruitment & Employee Onboarding Portal made by vibe coding through ARYAN RAJ INTERN 
 
 **A Unique Service Platform.** · A brand of Prabhay Servico Infotech Solutions Private Limited.
 
-The complete candidate journey, backed by a PostgreSQL database:
 
 > Application → Interview Approval → Training Access Code → Training Videos → Training Completion → Document Access Code → Digital Document Signing → Joining Letter → Final Joining
 
-- **Frontend:** React 19 + TypeScript + Tailwind CSS v4 (Vite), Magic UI components (Motion), hero light effects (eclipse horizon, light beams, cursor glow, spotlight, scroll-rising preview), 3D globe with three.js / React Three Fiber, and a Day / Night theme switch (remembered per device).
-- **Backend:** Node.js + Express 5 (`server/`), PostgreSQL (`pg`). Resumes are stored in the database.
+-
+-
 - Every application submitted on the site is saved in the database and appears in **Admin** (header → Admin), where you can review, approve, download resumes and export everything as CSV. Optional email alerts are sent for each new application.
 
 ## Run locally
@@ -15,29 +14,14 @@ The complete candidate journey, backed by a PostgreSQL database:
 You need Node 20+ and a PostgreSQL database.
 
 ```bash
-npm install
-npm run build
-DATABASE_URL=postgres://user:pass@localhost:5432/payandserve ADMIN_PASSWORD=choose-a-password SESSION_SECRET=long-random-string DATA_ENCRYPTION_KEY=another-long-random-string npm start
-# → http://localhost:3000
+
 ```
 
 For frontend development with hot reload, run the server as above on port 3000 and `npm run dev` in another terminal (Vite proxies `/api` to it).
 
 Tables are created automatically on first start (`server/db.js`).
 
-## Environment variables
-
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `DATABASE_URL` | yes | PostgreSQL connection string |
-| `ADMIN_PASSWORD` | yes | Password for the Recruitment Admin console |
-| `SESSION_SECRET` | yes | Long random string used to sign admin sessions |
-| `DATA_ENCRYPTION_KEY` | yes | Long random string that encrypts candidates' personal data and resumes (AES-256-GCM). **Back it up and never change it** — data encrypted with a lost key cannot be read |
-| `APPLICATIONS_PER_CONTACT` | no | Most applications allowed per mobile number and per email address (default `2`) |
-| `TRAINING_ACCESS_CODE` | no | Training access code (default `TRAIN-2026`) |
-| `DOCUMENTS_ACCESS_CODE` | no | Document access code (default `DOCS-2026`) |
-| `PUBLIC_URL` | no | Public site URL, used for the link in email alerts |
-| `ALLOWED_ORIGINS` | no | Comma-separated origins allowed to call the API from another domain (e.g. a separate static frontend) |
+frontend) |
 | `RESEND_API_KEY`, `NOTIFY_EMAIL` | no | Email alert for every new application, sent through [Resend](https://resend.com) to `NOTIFY_EMAIL` |
 | `NOTIFY_FROM` | no | Sender address for alerts (a domain verified in Resend) |
 | `VITE_API_URL` | build-time, no | Only when the frontend is hosted separately from the API: the API's base URL |
@@ -103,9 +87,3 @@ src/
   pages/                Home, Schedule, Application, Training, Documents, Joining, Admin
 ```
 
-## Notes
-
-- Typed-name e-signatures record the name, time and IP address. They are not a certified e-signature service.
-- Free Render PostgreSQL databases expire after a limited period; upgrade the plan to keep data long term.
-
-Magic UI components are © Magic UI, MIT licence (see `src/components/magicui/README.md`).
