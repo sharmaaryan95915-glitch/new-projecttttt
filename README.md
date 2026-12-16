@@ -38,7 +38,6 @@ All codes and the admin password are checked on the server, never in the browser
 
 `shared/seo.json` holds page titles, descriptions, keywords and the site URL. The build (`seo-plugin.mjs`) generates real, crawlable pages at `/`, `/internships/`, `/apply/` and `/track-application/` with Open Graph and schema.org data, plus `sitemap.xml` and `robots.txt`. Optional build variables: `SITE_URL` (custom domain), `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`.
 
-To get indexed: add the site in [Google Search Console](https://search.google.com/search-console) (and Bing Webmaster Tools), verify it with the meta-tag value via `GOOGLE_SITE_VERIFICATION` on the static site, then submit `sitemap.xml`.
 
 ## Deploy on Render
 
@@ -77,12 +76,7 @@ Approvals can be given in advance or withdrawn at any time; the server enforces 
 ```
 server/                 Express API (index.js), database (db.js), rules, security, email alerts
 shared/onboarding.json  lessons, documents, departments, statuses (used by client and server)
-src/
-  context/PortalContext all app state and actions, calling the API
-  lib/api.ts            typed API client
-  components/magicui/   Magic UI components (MIT)
-  components/effects/   hero light effects (Eclipse, LightBeams, CursorGlow, SpotlightCone, LogoEmblem, ScrollRise)
-  components/three/     3D globe (lazy-loaded)
+
   lib/theme.ts          Day / Night theme
   pages/                Home, Schedule, Application, Training, Documents, Joining, Admin
 ```
